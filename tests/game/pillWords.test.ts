@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action } from "../../src/core/investigator";
 import type { InvestigatorKind } from "../../src/core/balance";
-import { pillWord } from "../../src/game/pillWords";
+import { pillWord, stateWord } from "../../src/game/pillWords";
 
 const KINDS: InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ACTIONS: Action[] = ["patrol", "walk-to-scare", "pause", "freeze", "back-away", "run-to-door", "gone"];
@@ -24,6 +24,31 @@ describe("pillWord", () => {
       const w = pillWord(k, a);
       expect(w).toMatch(/^[a-z]+$/);
       expect(w).not.toBe(a);
+    }
+  });
+});
+
+describe("stateWord", () => {
+  it("words the calm state per investigator", () => {
+    expect(stateWord("skeptic", "investigate")).toBe("searching");
+    expect(stateWord("medium", "investigate")).toBe("sensing");
+    expect(stateWord("photographer", "investigate")).toBe("watching");
+  });
+  it("words frightened states like the pills", () => {
+    for (const k of KINDS) {
+      expect(stateWord(k, "rattled")).toBe("frozen");
+      expect(stateWord(k, "panicked")).toBe("retreating");
+      expect(stateWord(k, "fleeing")).toBe("fleeing");
+      expect(stateWord(k, "gone")).toBe("gone");
+    }
+  });
+  it("agrees with the pill word for the matching action", () => {
+    for (const k of KINDS) {
+      expect(stateWord(k, "investigate")).toBe(pillWord(k, "patrol"));
+      expect(stateWord(k, "rattled")).toBe(pillWord(k, "freeze"));
+      expect(stateWord(k, "panicked")).toBe(pillWord(k, "back-away"));
+      expect(stateWord(k, "fleeing")).toBe(pillWord(k, "run-to-door"));
+      expect(stateWord(k, "gone")).toBe(pillWord(k, "gone"));
     }
   });
 });

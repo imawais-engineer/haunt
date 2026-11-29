@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { ECTOPLASM, GHOST, type InvestigatorKind } from "../core/balance";
+import { stateWord } from "../game/pillWords";
 import { agentState, type Agent } from "../core/investigator";
 import { dawnProgress, formatClock } from "../game/dawn";
 import { ectoplasmLabel, isLowEcto, lowPulse, tickPosition } from "../game/effects";
@@ -117,7 +118,7 @@ export class Hud {
       g.fillStyle(POLISH_COLORS.portraitSkin, state === "gone" ? 0.3 : 1).fillCircle(x + POLISH.portraitRadius, TOP + HUD.rowLabels + 8, POLISH.portraitRadius);
       g.fillStyle(tint, state === "gone" ? 0.3 : 0.55).fillCircle(x + POLISH.portraitRadius, TOP + HUD.rowLabels + 8, POLISH.portraitRadius);
       g.fillStyle(POLISH_COLORS.ghostEye).fillCircle(x + POLISH.portraitRadius - 2.5, TOP + HUD.rowLabels + 6.5, 1.2).fillCircle(x + POLISH.portraitRadius + 2.5, TOP + HUD.rowLabels + 6.5, 1.2);
-      this.labels.get(agent.kind)?.setText(`${KIND_LABELS[agent.kind]}\n${state === "gone" ? "fled" : state}`);
+      this.labels.get(agent.kind)?.setText(`${KIND_LABELS[agent.kind]}\n${stateWord(agent.kind, state)}`);
     });
     const ectoX = HUD.pad + view.agents.length * (HUD.barWidth + HUD.barGap);
     const low = isLowEcto(view.ectoplasm, GHOST.possessCost);
