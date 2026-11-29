@@ -1,18 +1,16 @@
 import Phaser from "phaser";
 import { MANSION, type RoomId } from "../../core/balance";
 import { furnitureOf, plankRows, type Box } from "../dressing";
-import { COLORS, DRESSING, DRESS_COLORS, SIZES } from "../presentation";
+import { computeDoorways, porchRect, type Doorway } from "../doorways";
+import { COLORS, DOORWAY, DOORWAY_COLORS, DRESSING, DRESS_COLORS, SIZES, WALLPAPER } from "../presentation";
 
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
 type G = Phaser.GameObjects.Graphics;
 
 /** Draws all static room dressing once. Call on a dedicated Graphics, never per frame. */
 export function drawStaticDressing(g: G): void {
-  g.fillStyle(DRESS_COLORS.outside).fillRect(0, 0, MANSION.width, MANSION.height);
-  // Outside-room floor: faint flagstone seams so it is not a flat fill.
-  g.lineStyle(1, COLORS.floor, 0.9);
-  for (let x = 0; x <= MANSION.width; x += 48) g.lineBetween(x, 0, x, MANSION.height);
-  for (let y = 0; y <= MANSION.height; y += 48) g.lineBetween(0, y, MANSION.width, y);
+  drawWallpaper(g);
+  drawPorch(g);
 
   for (const id of ROOM_IDS) {
     const r = MANSION.rooms[id];
@@ -26,6 +24,9 @@ export function drawStaticDressing(g: G): void {
   drawRug(g, furnitureOf("rug").box);
   drawDiningTable(g, furnitureOf("diningTable").box);
   drawSideboard(g, furnitureOf("sideboard").box);
+  for (const d of computeDoorways()) drawDoorway(g, d);
+  const hall = MANSION.rooms.entrance;
+  drawDoorway(g, { a: "entrance", b: "entrance", axis: "h", x: MANSION.door.x, y: hall.y + hall.height, length: DOORWAY.porchWidth });
   drawDoor(g);
 }
 
@@ -148,15 +149,57 @@ function drawSideboard(g: G, b: Box): void {
   g.fillStyle(DRESS_COLORS.gold).fillRect(b.x + b.w - 40, b.y - 3, 3, 8).fillRect(b.x + b.w - 26, b.y - 3, 3, 8);
 }
 
+/** Dark striped wallpaper with faint gold dots, the same pattern as the page frame, under a shade so the mansion sits in darkness. */
+function drawWallpaper(g: G): void {
+  const W = WALLPAPER;
+  for (let i = 0; i * W.stripe < MANSION.width; i++) g.fillStyle(i % 2 === 0 ? W.stripeA : W.stripeB).fillRect(i * W.stripe, 0, W.stripe, MANSION.height);
+  g.fillStyle(W.dotColor, W.dotAlpha);
+  for (let y = W.cellH / 2; y < MANSION.height + W.cellH; y += W.cellH) {
+    for (let x = W.cellW / 2; x < MANSION.width + W.cellW; x += W.cellW) g.fillCircle(x, y, W.dotRadius).fillCircle(x + W.cellW / 2, y + W.cellH / 2, W.dotRadius);
+  }
+  g.fillStyle(0x000000, W.shadeAlpha).fillRect(0, 0, MANSION.width, MANSION.height);
+}
+
+/** Corridor from the Entrance Hall down to the front door: planks, side walls and an open gap where it meets the hall. */
+function drawPorch(g: G): void {
+  const p = porchRect();
+  g.fillStyle(DOORWAY_COLORS.porchFloor).fillRect(p.x, p.y, p.width, p.height);
+  for (let y = p.y + 14; y < p.y + p.height; y += 14) g.lineStyle(1, DOORWAY_COLORS.porchPlank, 0.9).lineBetween(p.x, y, p.x + p.width, y);
+  g.fillStyle(DRESS_COLORS.trim).fillRect(p.x - 4, p.y, 4, p.height).fillRect(p.x + p.width, p.y, 4, p.height);
+  g.lineStyle(SIZES.roomLineWidth, COLORS.roomLine).lineBetween(p.x - 4, p.y, p.x - 4, p.y + p.height).lineBetween(p.x + p.width + 4, p.y, p.x + p.width + 4, p.y + p.height);
+}
+
+/** An open gap in the shared wall with a door-frame post on each side and a threshold strip. */
+function drawDoorway(g: G, d: Doorway): void {
+  const half = d.length / 2;
+  const j = DOORWAY.jamb;
+  if (d.axis === "h") {
+    g.fillStyle(DOORWAY_COLORS.floor).fillRect(d.x - half, d.y - 5, d.length, DRESSING.wallBandHeight + 8);
+    g.fillStyle(DOORWAY_COLORS.threshold, 0.8).fillRect(d.x - half, d.y - 1, d.length, 2);
+    for (const sx of [d.x - half - j, d.x + half]) {
+      g.fillStyle(DOORWAY_COLORS.jamb).fillRect(sx, d.y - 6, j, 12);
+      g.fillStyle(DOORWAY_COLORS.jambLight, 0.8).fillRect(sx, d.y - 6, j, 2);
+    }
+  } else {
+    g.fillStyle(DOORWAY_COLORS.floor).fillRect(d.x - 5, d.y - half, 10, d.length);
+    g.fillStyle(DOORWAY_COLORS.threshold, 0.8).fillRect(d.x - 1, d.y - half, 2, d.length);
+    for (const sy of [d.y - half - j, d.y + half]) {
+      g.fillStyle(DOORWAY_COLORS.jamb).fillRect(d.x - 6, sy, 12, j);
+      g.fillStyle(DOORWAY_COLORS.jambLight, 0.8).fillRect(d.x - 6, sy, 12, 2);
+    }
+  }
+}
+
+/** Front door at the end of the porch: a door leaf across the corridor with a frame and knob. */
 function drawDoor(g: G): void {
   const { x, y } = MANSION.door;
-  g.lineStyle(SIZES.roomLineWidth, COLORS.exit, 0.9).strokeCircle(x, y, SIZES.exitRadius);
-  const w = DRESSING.doorWidth;
-  const h = DRESSING.doorHeight;
-  g.fillStyle(DRESS_COLORS.doorFrame).fillRoundedRect(x - w / 2 - 3, y - h / 2 - 3, w + 6, h + 6, 4);
-  g.fillStyle(DRESS_COLORS.doorFill).fillRoundedRect(x - w / 2, y - h / 2, w, h, 3);
-  g.lineStyle(1, DRESS_COLORS.doorFrame).strokeRect(x - w / 2 + 4, y - h / 2 + 5, w / 2 - 6, h / 2 - 8).strokeRect(x + 2, y - h / 2 + 5, w / 2 - 6, h / 2 - 8);
-  g.fillStyle(DRESS_COLORS.doorKnob).fillCircle(x + w / 2 - 6, y + 2, 2);
+  g.lineStyle(SIZES.roomLineWidth, COLORS.exit, 0.6).strokeCircle(x, y, SIZES.exitRadius);
+  const w = DOORWAY.doorLeafWidth;
+  const h = DOORWAY.doorLeafHeight;
+  g.fillStyle(DRESS_COLORS.doorFrame).fillRoundedRect(x - w / 2 - 5, y - h / 2 - 3, w + 10, h + 6, 3);
+  g.fillStyle(DRESS_COLORS.doorFill).fillRect(x - w / 2, y - h / 2, w, h);
+  g.lineStyle(1, DRESS_COLORS.doorFrame).lineBetween(x, y - h / 2, x, y + h / 2);
+  g.fillStyle(DRESS_COLORS.doorKnob).fillCircle(x + w / 4, y, 2).fillCircle(x - w / 4, y, 2);
 }
 
 /** Soft radial gradient used for every glow pool. Creates the texture once per game. */

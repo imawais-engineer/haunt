@@ -112,6 +112,7 @@ export class Hud {
       const state = agentState(agent);
       const tint = STATE_COLORS[state === "gone" ? "fleeing" : state];
       this.bar(x, agent.core.sanity / SANITY.max, tint);
+      this.numberPill(x + HUD.barWidth / 2);
       this.barValues.get(agent.kind)?.setText(`${Math.ceil(agent.core.sanity)} / ${SANITY.max}`);
       g.fillStyle(POLISH_COLORS.portraitSkin, state === "gone" ? 0.3 : 1).fillCircle(x + POLISH.portraitRadius, TOP + HUD.rowLabels + 8, POLISH.portraitRadius);
       g.fillStyle(tint, state === "gone" ? 0.3 : 0.55).fillCircle(x + POLISH.portraitRadius, TOP + HUD.rowLabels + 8, POLISH.portraitRadius);
@@ -130,8 +131,17 @@ export class Hud {
     g.fillTriangle(tickX - 4, TOP + HUD.rowBars - 8, tickX + 4, TOP + HUD.rowBars - 8, tickX, TOP + HUD.rowBars - 3);
     this.tickCaption.setX(tickX).setY(TOP + HUD.rowBars - 8);
     this.lowLabel.setVisible(low).setAlpha(0.5 + 0.5 * pulse);
+    this.numberPill(ectoX + HUD.barWidth / 2);
     this.barValues.get("ecto")?.setText(`${Math.floor(view.ectoplasm)} / ${ECTOPLASM.max}`);
     this.ectoLabel.setText(ectoplasmLabel(view.ectoplasm, GHOST.possessCost)).setColor(low ? HUD_STYLE.lowText : COLORS.text);
+  }
+
+  /** Dark pill behind a bar number so it reads on any bar colour. */
+  private numberPill(cx: number): void {
+    const p = HUD_STYLE.numberPill;
+    const y = TOP + HUD.rowBars + (HUD.barHeight - p.h) / 2;
+    this.g.fillStyle(p.fill, p.alpha).fillRoundedRect(cx - p.w / 2, y, p.w, p.h, p.radius);
+    this.g.lineStyle(1, p.border, 0.7).strokeRoundedRect(cx - p.w / 2, y, p.w, p.h, p.radius);
   }
 
   private bar(x: number, fraction: number, color: number): void {

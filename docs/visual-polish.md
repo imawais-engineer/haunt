@@ -44,3 +44,16 @@ Final tweak in this pass: the additive glow on a possessed object was lowered (`
 
 - The tracked playtest evidence in `docs/day4-playtest` was restored after the runs and is from before this pass.
 - Label separation is a nudge, so three investigators clustered at one spot still stack their pills closely.
+
+## Follow-up fixes (day8/visual-fixes)
+
+Rendering only, no core or balance changes. Screenshots: `docs/visual-polish/fixes/` (1280x720 and 700x1000).
+
+1. Debug grid removed. The void is filled with the page-frame wallpaper (stripes and gold dots) under a dark shade.
+2. The floating door is now the front door at the end of a porch corridor attached to the Entrance Hall bottom wall (`porchRect` in `src/game/doorways.ts`). The door position is unchanged.
+3. Doorways (open gap, door-frame posts, threshold) join every pair of rooms that share a wall (`computeDoorways`), kept clear of furniture, objects and patrol waypoints. The bookshelf, sideboard and rug footprints in `src/game/dressing.ts` moved slightly to make room.
+4. HUD sanity and ectoplasm numbers sit on a dark pill.
+5. Investigators are larger (18x26) with a skin-tone head ringed in the state colour: Photographer camera and strap, Medium shawl, Skeptic notebook and pencil.
+6. Pills use plain words via `pillWord` (`src/game/pillWords.ts`): searching (Skeptic), sensing (Medium), watching (Photographer), frozen, retreating, fleeing.
+
+Verification: `npm test` (144 pass), `npm run build`, headless `playtest.mjs win` and `lose` with no page errors.

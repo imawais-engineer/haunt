@@ -23,10 +23,10 @@ export interface Furniture {
 export const FURNITURE: readonly Furniture[] = [
   { kind: "bed", room: "bedroom", box: { x: 262, y: 28, w: 150, h: 108 } },
   { kind: "desk", room: "study", box: { x: 18, y: 188, w: 118, h: 66 } },
-  { kind: "bookshelf", room: "study", box: { x: 262, y: 166, w: 122, h: 34 } },
-  { kind: "rug", room: "entrance", box: { x: 450, y: 292, w: 310, h: 58 } },
+  { kind: "bookshelf", room: "study", box: { x: 298, y: 166, w: 96, h: 34 } },
+  { kind: "rug", room: "entrance", box: { x: 450, y: 282, w: 310, h: 52 } },
   { kind: "diningTable", room: "dining", box: { x: 40, y: 414, w: 176, h: 112 } },
-  { kind: "sideboard", room: "dining", box: { x: 380, y: 368, w: 160, h: 32 } },
+  { kind: "sideboard", room: "dining", box: { x: 226, y: 368, w: 150, h: 32 } },
 ];
 
 export function furnitureOf(kind: FurnitureKind): Furniture {

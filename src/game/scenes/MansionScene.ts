@@ -25,9 +25,10 @@ import { bindKeys } from "../input";
 import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, ghostTrailFade, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateGhostTrail, updateTrail, walkBob, type TrailMark } from "../effects";
 import { drawStaticDressing, ensureGlowTexture } from "./dressingArt";
 import { drawObjectArt } from "./objectArt";
+import { pillWord } from "../pillWords";
 import { roomGlowPoints } from "../dressing";
 import { clampRect, pillRect, resolveLabels, type Rect } from "../labels";
-import { ACTOR_LOOK, COLORS, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
+import { ACTOR_LOOK, COLORS, FIGURE, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
 
 const KINDS: readonly InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
@@ -278,7 +279,7 @@ export class MansionScene extends Phaser.Scene {
       label.setVisible(b.action !== "gone");
       if (b.action === "gone") continue;
       this.drawActor(a, b);
-      label.setText(`${KIND_LABELS[a.agent.kind]} ${b.action}`);
+      label.setText(`${KIND_LABELS[a.agent.kind]} ${pillWord(a.agent.kind, b.action)}`);
       pills.set(a.agent.kind, pillRect(a.pos.x, a.pos.y - LABEL_STYLE.liftPx, label.width, label.height, LABEL_STYLE.padX, LABEL_STYLE.padY));
       bodies.push({ x: a.pos.x - FX.bodyWidth / 2, y: a.pos.y - FX.bodyHeight / 2 - FX.headRadius * 2, w: FX.bodyWidth, h: FX.bodyHeight + FX.headRadius * 2 });
     }
@@ -391,9 +392,28 @@ export class MansionScene extends Phaser.Scene {
 
     const w = FX.bodyWidth;
     const h = FX.bodyHeight;
+    const headY = y - h / 2 - FX.headRadius / 2;
+    g.fillStyle(0x000000, FIGURE.shadowAlpha).fillEllipse(x, y + h / 2, w * 1.3, 6);
     g.fillStyle(look.coat).fillRect(x - w / 2, y - h / 2, w, h);
     g.fillStyle(look.accent).fillRect(x - w / 2, y - h / 8, w, h / 6);
-    g.fillStyle(STATE_COLORS[agentState(a.agent)]).fillCircle(x, y - h / 2 - FX.headRadius / 2, FX.headRadius);
+    g.lineStyle(1.5, FIGURE.outline, 0.9).strokeRect(x - w / 2, y - h / 2, w, h);
+    if (kind === "medium") {
+      // Shawl: a draped triangle over the shoulders with a fringed hem.
+      const d = FIGURE.shawl.drop;
+      g.fillStyle(FIGURE.shawl.base).fillTriangle(x - w / 2 - 3, y - h / 2 + 1, x + w / 2 + 3, y - h / 2 + 1, x, y - h / 2 + d + 6);
+      g.lineStyle(1.5, FIGURE.shawl.fringe, 0.95).lineBetween(x - w / 2 - 3, y - h / 2 + 1, x, y - h / 2 + d + 6).lineBetween(x + w / 2 + 3, y - h / 2 + 1, x, y - h / 2 + d + 6);
+    }
+    if (kind === "skeptic") {
+      // Notebook held at the side, with ruled lines and a pencil.
+      const n = FIGURE.notebook;
+      const nx = x - dir * (w / 2 + 1) - n.w / 2;
+      g.fillStyle(n.paper).fillRect(nx, y - n.h / 2, n.w, n.h);
+      g.lineStyle(1, FIGURE.outline, 0.9).strokeRect(nx, y - n.h / 2, n.w, n.h);
+      g.lineStyle(1, n.ruling).lineBetween(nx + 1.5, y - 2, nx + n.w - 1.5, y - 2).lineBetween(nx + 1.5, y + 1, nx + n.w - 1.5, y + 1).lineBetween(nx + 1.5, y + 4, nx + n.w - 1.5, y + 4);
+      g.lineStyle(2, n.pencil).lineBetween(nx + n.w - 1, y - n.h / 2 - 2, nx + n.w - 1, y - n.h / 2 + 3);
+    }
+    g.fillStyle(FIGURE.skin).fillCircle(x, headY, FX.headRadius);
+    g.lineStyle(FIGURE.headRingWidth, STATE_COLORS[agentState(a.agent)]).strokeCircle(x, headY, FX.headRadius);
 
     if (b.action === "pause" && kind === "medium") {
       const pulse = 0.5 + 0.5 * Math.sin(this.now * FX.senseRingHz * Math.PI * 2);
@@ -405,7 +425,12 @@ export class MansionScene extends Phaser.Scene {
     if (kind === "photographer") {
       const raised = b.action === "pause";
       const cy = raised ? y - h / 2 : y;
-      g.fillStyle(look.accent).fillRect(x + dir * (w / 2) - (dir < 0 ? FX.cameraWidth : 0), cy - FX.cameraHeight / 2, FX.cameraWidth, FX.cameraHeight);
+      const c = FIGURE.camera;
+      const cx0 = x + dir * (w / 2) - (dir < 0 ? c.w : 0);
+      g.lineStyle(1, FIGURE.camera.strap, 0.9).lineBetween(x - dir * (w / 2 - 2), y - h / 2, cx0 + c.w / 2, cy - c.h / 2);
+      g.fillStyle(c.body).fillRect(cx0, cy - c.h / 2, c.w, c.h);
+      g.lineStyle(1, look.accent).strokeRect(cx0, cy - c.h / 2, c.w, c.h);
+      g.fillStyle(c.lens).fillCircle(cx0 + c.w / 2, cy, 3).fillStyle(look.accent).fillRect(cx0 + 2, cy - c.h / 2 - 2, 4, 2);
       if (flashRevealsGhost(a.agent, this.now)) {
         const k = Math.max(0, (a.agent.flashUntil - this.now) / PHOTOGRAPHER.flashSeconds);
         g.fillStyle(FX_COLORS.flash, Math.min(1, k) * FX.flashAlpha).fillCircle(x + dir * w, cy, FX.flashBurstRadius * Math.min(1, k));
