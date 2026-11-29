@@ -98,3 +98,31 @@ describe("fleeing trail", () => {
     expect(updateTrail([m], { x: 0, y: 0 }, FX.trailSeconds, false)).toEqual([]);
   });
 });
+
+import { ghostTrailFade, isLowEcto, lowPulse, updateGhostTrail } from "../../src/game/effects";
+import { GHOST_TRAIL } from "../../src/game/presentation";
+
+describe("ghost trail and low ectoplasm", () => {
+  it("adds marks as the ghost moves, even when not fleeing, and expires them", () => {
+    let t: TrailMark[] = [];
+    t = updateGhostTrail(t, { x: 0, y: 0 }, 0);
+    expect(t).toHaveLength(1);
+    t = updateGhostTrail(t, { x: 1, y: 0 }, 0.1);
+    expect(t).toHaveLength(1);
+    t = updateGhostTrail(t, { x: GHOST_TRAIL.spacingPx, y: 0 }, 0.2);
+    expect(t).toHaveLength(2);
+    t = updateGhostTrail(t, { x: GHOST_TRAIL.spacingPx, y: 0 }, GHOST_TRAIL.seconds + 0.1);
+    expect(t.every((m) => GHOST_TRAIL.seconds + 0.1 - m.born < GHOST_TRAIL.seconds)).toBe(true);
+  });
+  it("ghostTrailFade runs 1 to 0", () => {
+    expect(ghostTrailFade({ x: 0, y: 0, born: 1 }, 1)).toBe(1);
+    expect(ghostTrailFade({ x: 0, y: 0, born: 1 }, 1 + GHOST_TRAIL.seconds)).toBe(0);
+  });
+  it("isLowEcto is true strictly below the possess cost", () => {
+    expect(isLowEcto(5, 6)).toBe(true);
+    expect(isLowEcto(6, 6)).toBe(false);
+  });
+  it("lowPulse stays within 0..1", () => {
+    for (let t = 0; t < 3; t += 0.05) expect(lowPulse(t)).toBeGreaterThanOrEqual(0), expect(lowPulse(t)).toBeLessThanOrEqual(1);
+  });
+});

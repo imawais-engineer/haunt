@@ -75,12 +75,12 @@ export const HUD = {
   pad: 12,
   skyHeight: 18,
   barWidth: 130,
-  barHeight: 12,
+  barHeight: 16,
   barGap: 20,
   sunRadius: 8,
   rowSky: 8,
   rowBars: 38,
-  rowLabels: 56,
+  rowLabels: 60,
   buttonWidth: 100,
   buttonHeight: 32,
   buttonGap: 12,
@@ -280,4 +280,63 @@ export const FX_COLORS = {
   path: 0xf2d95c,
   sense: 0xd7b8f0,
   trail: 0xe05555,
+} as const;
+
+/** Label pills above investigators. */
+export const LABEL_STYLE = {
+  fontPx: "11px",
+  padX: 6,
+  padY: 2,
+  radius: 7,
+  /** Gap from the head top to the pill bottom. Bark sits higher (see POLISH.barkLiftPx). */
+  liftPx: 24,
+  gap: 2,
+  fill: 0x120f1a,
+  fillAlpha: 0.82,
+  border: 0x6b5b7b,
+  objectOffsetY: 26,
+} as const;
+
+/** Ghost glow (always visible) and its fading trail. */
+export const GHOST_GLOW = {
+  /** Stacked translucent circles: radius multiplier and alpha, outermost first. */
+  layers: [
+    { r: 2.6, a: 0.05 },
+    { r: 2.0, a: 0.08 },
+    { r: 1.5, a: 0.12 },
+    { r: 1.1, a: 0.18 },
+  ],
+  baseRadius: 26,
+  wanderScale: 0.85,
+  revealedScale: 1.15,
+  possessScale: 1.5,
+  color: 0xb8f2ff,
+  wanderColor: 0x9fb8ff,
+} as const;
+
+export const GHOST_TRAIL = {
+  seconds: 0.7,
+  spacingPx: 9,
+  radius: 7,
+  alpha: 0.28,
+  color: 0xb8f2ff,
+} as const;
+
+/** HUD styling. */
+export const HUD_STYLE = {
+  border: 0x8a7aa0,
+  borderWidth: 2,
+  highlight: 0xffffff,
+  highlightAlpha: 0.18,
+  lowPulseHz: 1.6,
+  lowColor: 0xff5a3c,
+  lowColorAlt: 0xffa040,
+  lowText: "#ff8a66",
+  strokeText: "#000000",
+  strokeWidth: 3,
+  buttonHover: 0x5a4c80,
+  buttonDown: 0x2a2240,
+  buttonBorder: 0x8a7aa0,
+  buttonBorderHover: 0xe0d0ff,
+  tickCaption: "possess",
 } as const;
