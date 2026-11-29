@@ -23,8 +23,11 @@ import { Hud } from "../../ui/hud";
 import { gameAudio } from "../audio";
 import { bindKeys } from "../input";
 import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, ghostTrailFade, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateGhostTrail, updateTrail, walkBob, type TrailMark } from "../effects";
+import { drawStaticDressing, ensureGlowTexture } from "./dressingArt";
+import { drawObjectArt } from "./objectArt";
+import { roomGlowPoints } from "../dressing";
 import { clampRect, pillRect, resolveLabels, type Rect } from "../labels";
-import { ACTOR_LOOK, COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
+import { ACTOR_LOOK, COLORS, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
 
 const KINDS: readonly InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
@@ -41,6 +44,7 @@ export class MansionScene extends Phaser.Scene {
   private actorLabels = new Map<InvestigatorKind, Phaser.GameObjects.Text>();
   private objectLabels = new Map<ObjectId, Phaser.GameObjects.Text>();
   private labelG!: Phaser.GameObjects.Graphics;
+  private glows: { img: Phaser.GameObjects.Image; base: number; phase: number }[] = [];
   private ghostTrail: TrailMark[] = [];
   private ended = false;
   private keys: Record<"left" | "right" | "up" | "down" | "a" | "d" | "w" | "s", Phaser.Input.Keyboard.Key> | null = null;
@@ -83,8 +87,19 @@ export class MansionScene extends Phaser.Scene {
     gameAudio.startHum();
     this.events.once("shutdown", () => gameAudio.stopHum());
 
+    // Static dressing is drawn once into its own Graphics under everything else.
+    drawStaticDressing(this.add.graphics().setDepth(-10));
     this.g = this.add.graphics();
-    const labelStyle = { fontFamily: FONT.family, fontSize: FONT.small, color: COLORS.roomLabel };
+    ensureGlowTexture(this);
+    this.glows = [];
+    const addGlow = (x: number, y: number, scale: number, alpha: number, phase: number) => {
+      const img = this.add.image(x, y, DRESSING.glowKey).setTint(DRESS_COLORS.candleGlow).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.5);
+      img.setDisplaySize(DRESSING.glowTexture * scale, DRESSING.glowTexture * scale);
+      this.glows.push({ img, base: alpha, phase });
+    };
+    roomGlowPoints().forEach((p, i) => addGlow(p.x, p.y, DRESSING.roomGlowScale, DRESSING.roomGlowAlpha, i * 1.7));
+    SCARE_OBJECTS.forEach((o, i) => addGlow(OBJECT_POSITIONS[o.id].x, OBJECT_POSITIONS[o.id].y, DRESSING.objectGlowScale, DRESSING.objectGlowAlpha, i * 0.9 + 0.5));
+    const labelStyle = { fontFamily: FONT.family, fontSize: FONT.small, color: COLORS.roomLabel, stroke: "#000000", strokeThickness: 3 };
     for (const id of ROOM_IDS) {
       const r = MANSION.rooms[id];
       this.add.text(r.x + SIZES.roomLineWidth * 2, r.y + SIZES.roomLineWidth * 2, ROOM_LABELS[id], labelStyle);
@@ -225,16 +240,6 @@ export class MansionScene extends Phaser.Scene {
   private draw(): void {
     const g = this.g;
     g.clear();
-    g.fillStyle(COLORS.floor).fillRect(0, 0, MANSION.width, MANSION.height);
-    g.lineStyle(SIZES.roomLineWidth, COLORS.roomLine);
-    for (const id of ROOM_IDS) {
-      const r = MANSION.rooms[id];
-      g.strokeRect(r.x, r.y, r.width, r.height);
-    }
-    // Front door and exit marker.
-    g.fillStyle(COLORS.door).fillCircle(MANSION.door.x, MANSION.door.y, SIZES.doorRadius);
-    g.lineStyle(SIZES.roomLineWidth, COLORS.exit).strokeCircle(MANSION.door.x, MANSION.door.y, SIZES.exitRadius);
-
     // Objects: warm flickering light, glow when the ghost is near, shake/rattle while a scare plays.
     const glowing = new Set(glowingObjects(this.ghost));
     const flicker = candleFlicker(this.now);
@@ -245,11 +250,10 @@ export class MansionScene extends Phaser.Scene {
       const prog = start === undefined ? null : effectProgress(this.now, start);
       const off = prog === null ? { x: 0, y: 0 } : shakeOffset(prog);
       if (prog !== null) flare = Math.max(flare, flareEnvelope(prog));
-      g.fillStyle(FX_COLORS.candle, FX.flickerLightAlpha * flicker).fillCircle(p.x, p.y, SIZES.glowRadius * FX.flickerLightScale);
       if (glowing.has(o.id)) g.lineStyle(SIZES.roomLineWidth, COLORS.objectGlow).strokeCircle(p.x, p.y, SIZES.glowRadius);
-      g.fillStyle(this.ghost.possessed === o.id ? COLORS.objectPossessed : COLORS.object).fillCircle(p.x + off.x, p.y + off.y, SIZES.objectRadius);
-      this.drawObjectIcon(o.id, p.x + off.x, p.y + off.y, prog, flicker);
+      drawObjectArt(g, o.id, p.x + off.x, p.y + off.y, prog, flicker, this.ghost.possessed === o.id);
     }
+    for (const gl of this.glows) gl.img.setAlpha(gl.base * candleFlicker(this.now + gl.phase));
 
     // Ghost: bright when possessing, revealed by a flash or flaring; faint wisp while drifting so the player can steer.
     const shown = this.ghost.possessed !== null || ghostRevealed(this.actors, this.now) || flare > 0;
@@ -366,52 +370,6 @@ export class MansionScene extends Phaser.Scene {
       const t = this.barkTexts.get(kind)!;
       t.setVisible(bf > 0 && st !== "gone");
       if (bark && bf > 0) t.setText(bark.text).setAlpha(Math.min(1, bf * 2)).setPosition(a.pos.x, a.pos.y - FX.bodyHeight - POLISH.barkLiftPx);
-    }
-  }
-
-  private drawObjectIcon(id: ObjectId, x: number, y: number, prog: number | null, flicker: number): void {
-    const g = this.g;
-    const s = FX.objectIconSize;
-    switch (id) {
-      case "chandelier": {
-        const swing = prog === null ? 0 : Math.sin(prog * FX.scareSeconds * FX.chandelierSwingHz * Math.PI * 2) * FX.chandelierSwingRad * (1 - prog);
-        const ex = x + Math.sin(swing) * s;
-        const ey = y - s + Math.cos(swing) * s;
-        g.lineStyle(SIZES.roomLineWidth, FX_COLORS.pendulum).lineBetween(x, y - s, ex, ey);
-        // Candles gutter during the scare, then relight.
-        const flame = FX.flameRadius * (prog === null ? flicker : FX.gutterMin + (1 - FX.gutterMin) * prog);
-        g.fillStyle(FX_COLORS.candle).fillCircle(ex, ey, flame);
-        break;
-      }
-      case "piano": {
-        const slam = prog !== null && prog >= FX.pianoSlamAt;
-        const angle = slam ? 0 : -FX.pianoLidOpenRad * (prog === null ? 1 : 1 - prog / FX.pianoSlamAt);
-        g.fillStyle(FX_COLORS.piano).fillRect(x - s, y - s / 2, s * 2, s);
-        g.lineStyle(SIZES.roomLineWidth, FX_COLORS.pianoLid).lineBetween(x - s, y - s / 2, x - s + Math.cos(angle) * s * 2, y - s / 2 + Math.sin(angle) * s * 2);
-        break;
-      }
-      case "mirror": {
-        g.fillStyle(FX_COLORS.mirror).fillRect(x - s / 2, y - s, s, s * 2);
-        if (prog !== null && prog >= FX.mirrorCrackAt) {
-          g.lineStyle(1, FX_COLORS.crack).lineBetween(x - s / 2, y - s / 2, x + s / 2, y).lineBetween(x + s / 2, y, x - s / 4, y + s);
-        }
-        break;
-      }
-      case "painting": {
-        const tilt = prog === null ? 0 : Math.min(1, prog / FX.paintingDropAt) * FX.paintingTiltRad;
-        const drop = prog !== null && prog >= FX.paintingDropAt ? ((prog - FX.paintingDropAt) / (1 - FX.paintingDropAt)) * FX.paintingDropPx : 0;
-        const c = Math.cos(tilt);
-        const sn = Math.sin(tilt);
-        const corners: [number, number][] = [
-          [-s, -s * 0.75],
-          [s, -s * 0.75],
-          [s, s * 0.75],
-          [-s, s * 0.75],
-        ];
-        const pts = corners.map(([px, py]) => new Phaser.Math.Vector2(x + px * c - py * sn, y + drop + px * sn + py * c));
-        g.lineStyle(SIZES.roomLineWidth, FX_COLORS.frame).strokePoints(pts, true);
-        break;
-      }
     }
   }
 
