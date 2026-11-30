@@ -75,12 +75,12 @@ export const HUD = {
   pad: 12,
   skyHeight: 18,
   barWidth: 130,
-  barHeight: 12,
+  barHeight: 16,
   barGap: 20,
   sunRadius: 8,
   rowSky: 8,
   rowBars: 38,
-  rowLabels: 56,
+  rowLabels: 60,
   buttonWidth: 100,
   buttonHeight: 32,
   buttonGap: 12,
@@ -138,7 +138,7 @@ export const POLISH = {
   ghostEyeRadius: 2.2,
   ghostEyeGap: 5,
   possessGlowRadius: 30,
-  possessGlowAlpha: 0.35,
+  possessGlowAlpha: 0.24,
   portraitRadius: 7,
   portraitGap: 5,
   tickWidth: 2,
@@ -200,9 +200,9 @@ export const FX = {
   fogBand: 70,
   fogSteps: 5,
   fogDriftHz: 0.15,
-  bodyWidth: 14,
-  bodyHeight: 20,
-  headRadius: 6,
+  bodyWidth: 18,
+  bodyHeight: 26,
+  headRadius: 7,
   bobPx: 2,
   bobHzPerSpeed: 0.06,
   leanPx: 4,
@@ -280,4 +280,198 @@ export const FX_COLORS = {
   path: 0xf2d95c,
   sense: 0xd7b8f0,
   trail: 0xe05555,
+} as const;
+
+/** Label pills above investigators. */
+export const LABEL_STYLE = {
+  fontPx: "11px",
+  padX: 6,
+  padY: 2,
+  radius: 7,
+  /** Gap from the head top to the pill bottom. Bark sits higher (see POLISH.barkLiftPx). */
+  liftPx: 24,
+  gap: 2,
+  fill: 0x120f1a,
+  fillAlpha: 0.82,
+  border: 0x6b5b7b,
+  objectOffsetY: 38,
+} as const;
+
+/** Ghost glow (always visible) and its fading trail. */
+export const GHOST_GLOW = {
+  /** Stacked translucent circles: radius multiplier and alpha, outermost first. */
+  layers: [
+    { r: 2.6, a: 0.05 },
+    { r: 2.0, a: 0.08 },
+    { r: 1.5, a: 0.12 },
+    { r: 1.1, a: 0.18 },
+  ],
+  baseRadius: 26,
+  wanderScale: 0.85,
+  revealedScale: 1.15,
+  possessScale: 1.5,
+  color: 0xb8f2ff,
+  wanderColor: 0x9fb8ff,
+} as const;
+
+export const GHOST_TRAIL = {
+  seconds: 0.7,
+  spacingPx: 9,
+  radius: 7,
+  alpha: 0.28,
+  color: 0xb8f2ff,
+} as const;
+
+/** HUD styling. */
+export const HUD_STYLE = {
+  border: 0x8a7aa0,
+  borderWidth: 2,
+  highlight: 0xffffff,
+  highlightAlpha: 0.18,
+  lowPulseHz: 1.6,
+  lowColor: 0xff5a3c,
+  lowColorAlt: 0xffa040,
+  lowText: "#ff8a66",
+  strokeText: "#000000",
+  strokeWidth: 3,
+  buttonHover: 0x5a4c80,
+  buttonDown: 0x2a2240,
+  buttonBorder: 0x8a7aa0,
+  buttonBorderHover: 0xe0d0ff,
+  tickCaption: "possess",
+  numberPill: { w: 66, h: 14, fill: 0x0b0a12, alpha: 0.82, radius: 7, border: 0x8a7aa0 },
+} as const;
+
+/** Static room dressing sizes (Day 8 FEAT-003). */
+export const DRESSING = {
+  plankHeight: 14,
+  plankWidth: 90,
+  trimHeight: 10,
+  wallBandHeight: 14,
+  rugInset: 8,
+  rugFringe: 5,
+  fringeGap: 6,
+  glowTexture: 128,
+  glowKey: "glow-pool",
+  roomGlowScale: 4.2,
+  roomGlowAlpha: 0.2,
+  objectGlowScale: 2.2,
+  objectGlowAlpha: 0.22,
+  possessHaloRadius: 40,
+  possessHaloAlpha: 0.35,
+  crystalCount: 7,
+  doorWidth: 30,
+  doorHeight: 44,
+} as const;
+
+export const DRESS_COLORS = {
+  outside: 0x15121d,
+  plankA: 0x3b2c26,
+  plankB: 0x33261f,
+  plankSeam: 0x1f1612,
+  plankDining: 0x2f2530,
+  plankDiningB: 0x372b38,
+  wallBand: 0x1b1623,
+  trim: 0x5a4636,
+  trimLight: 0x7b6149,
+  rugBase: 0x5a1f2b,
+  rugBorder: 0xb08a3e,
+  rugInner: 0x3d1520,
+  rugDiamond: 0x8c3a47,
+  rugFringe: 0xd8c79a,
+  bedWood: 0x4a3222,
+  bedBlanket: 0x3c4a78,
+  bedBlanketDark: 0x2c3659,
+  pillow: 0xe8e2f0,
+  deskWood: 0x56392a,
+  deskTop: 0x6b4733,
+  chair: 0x40291f,
+  shelfWood: 0x3b2619,
+  shelfBack: 0x1d130d,
+  books: [0x8c2f39, 0x2f6b8c, 0xc9a227, 0x4f7a3c, 0x7a4f9c, 0xb8602c] as readonly number[],
+  tableWood: 0x5b3b2a,
+  tableCloth: 0xd8d0c0,
+  plate: 0xf2efe6,
+  nightstand: 0x4a3222,
+  sideboard: 0x4a3222,
+  candleGlow: 0xffb347,
+  doorFrame: 0x6b4a2e,
+  doorFill: 0x3a2414,
+  doorKnob: 0xc9a227,
+  gold: 0xc9a227,
+  goldDark: 0x8a6d3b,
+  crystal: 0xcfeeff,
+  mirrorGlass: 0xa7d0e0,
+  mirrorHighlight: 0xffffff,
+  pianoBody: 0x15121b,
+  pianoSheen: 0x3a3447,
+  keyWhite: 0xf2efe6,
+  keyBlack: 0x0e0c12,
+  paintingSky: 0x27345e,
+  paintingMoon: 0xf2e6b0,
+  paintingHill: 0x1c2c27,
+  paintingHouse: 0x0e0d12,
+  paintingWindow: 0xffc65c,
+} as const;
+
+/** Plain-language pill words (Day 8 fixes). Investigating actions use one word per investigator kind. */
+export const PILL_WORDS = {
+  investigating: { skeptic: "searching", medium: "sensing", photographer: "watching" },
+  freeze: "frozen",
+  "back-away": "retreating",
+  "run-to-door": "fleeing",
+  gone: "fled",
+} as const;
+
+/** Layout of the doorways, the front-door porch and the void wallpaper. */
+export const DOORWAY = {
+  /** Gap width along the shared wall. */
+  width: 48,
+  /** Clearance depth kept free of furniture on each side of the wall. */
+  clearDepth: 22,
+  /** Candidate search step along the shared wall. */
+  step: 4,
+  /** Keep the gap this far from the ends of the shared wall. */
+  inset: 8,
+  /** Patrol waypoints and objects are kept this far from the gap zone. */
+  pointMargin: 12,
+  jamb: 6,
+  porchWidth: 36,
+  /** The porch runs this many px past the door point. */
+  porchOverrun: 20,
+  doorLeafHeight: 12,
+  doorLeafWidth: 30,
+} as const;
+
+export const DOORWAY_COLORS = {
+  floor: 0x2b2018,
+  threshold: 0x8a6d3b,
+  jamb: 0x6b4a2e,
+  jambLight: 0x8b6a47,
+  porchFloor: 0x2a2019,
+  porchPlank: 0x1f1612,
+} as const;
+
+export const WALLPAPER = {
+  stripe: 22,
+  stripeA: 0x2a1230,
+  stripeB: 0x231029,
+  dotColor: 0xc9a227,
+  dotAlpha: 0.14,
+  dotRadius: 3,
+  cellW: 44,
+  cellH: 64,
+  /** Black overlay so the mansion sits in darkness. */
+  shadeAlpha: 0.45,
+} as const;
+
+/** Investigator figure details (Day 8 fixes). */
+export const FIGURE = {
+  outline: 0x0b0a12,
+  skin: 0xe8c9a0,
+  shadowAlpha: 0.35,
+  headRingWidth: 2,
+  notebook: { w: 8, h: 11, paper: 0xf2efe6, ruling: 0x6b6b7a, pencil: 0xc9a227 },
+  shawl: { drop: 12, fringe: 0xd7b8f0, base: 0x7a4f9c },
+  camera: { w: 14, h: 10, body: 0x1c1a22, lens: 0x9ad0e8, strap: 0xf0e2b0 },
 } as const;

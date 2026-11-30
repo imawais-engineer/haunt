@@ -8,7 +8,28 @@
       html,
       body {
         margin: 0;
-        background: #0b0a12;
+        height: 100%;
+        overflow: hidden;
+        background-color: #1a0f1f;
+        /* Procedural mansion wallpaper: vignette over damask-like dots over vertical stripes. */
+        background-image:
+          radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 35%, rgba(5, 2, 10, 0.85) 100%),
+          radial-gradient(circle at 50% 50%, rgba(201, 162, 39, 0.16) 0 3px, rgba(0, 0, 0, 0) 4px),
+          radial-gradient(ellipse at 50% 0%, rgba(201, 162, 39, 0.1) 0 7px, rgba(0, 0, 0, 0) 8px),
+          radial-gradient(ellipse at 50% 100%, rgba(201, 162, 39, 0.1) 0 7px, rgba(0, 0, 0, 0) 8px),
+          repeating-linear-gradient(90deg, #2a1230 0 22px, #231029 22px 44px);
+        background-size: 100% 100%, 44px 64px, 44px 64px, 44px 64px, auto;
+        background-position: 0 0, 22px 32px, 22px 32px, 22px 32px, 0 0;
+      }
+      #game {
+        width: 100vw;
+        height: 100vh;
+      }
+      #game canvas {
+        display: block;
+        /* outline, not border: a border would shift Phaser's pointer mapping. Phaser centres the canvas. */
+        outline: 3px solid #5a4630;
+        box-shadow: 0 0 0 2px #14091a, 0 0 40px 8px rgba(0, 0, 0, 0.85), 0 0 90px rgba(201, 162, 39, 0.15);
       }
     </style>
   </head>

@@ -2,7 +2,7 @@
 import { canAfford } from "../core/ectoplasm";
 import type { InvestigatorKind } from "../core/balance";
 import type { InvestigatorState } from "../core/sanity";
-import { AUDIO, BARKS, FX, POLISH, TEXT } from "./presentation";
+import { AUDIO, BARKS, FX, GHOST_TRAIL, HUD_STYLE, POLISH, TEXT } from "./presentation";
 
 export interface TrailMark {
   x: number;
@@ -144,4 +144,27 @@ export function ectoFlashFor(notice: { text: string; born: number } | null, now:
 /** X position of the possess-cost tick on an ectoplasm bar starting at barX. */
 export function tickPosition(barX: number, barWidth: number, possessCost: number, ectoplasmMax: number): number {
   return barX + barWidth * (possessCost / ectoplasmMax);
+}
+
+/** Drops expired ghost marks and adds one at `pos` once it is ghostTrail.spacingPx from the newest mark. */
+export function updateGhostTrail(trail: readonly TrailMark[], pos: { x: number; y: number }, now: number): TrailMark[] {
+  const live = trail.filter((m) => now - m.born < GHOST_TRAIL.seconds);
+  const last = live[live.length - 1];
+  if (!last || Math.hypot(pos.x - last.x, pos.y - last.y) >= GHOST_TRAIL.spacingPx) live.push({ x: pos.x, y: pos.y, born: now });
+  return live;
+}
+
+/** 1 when a ghost trail mark is new, 0 when it expires. */
+export function ghostTrailFade(mark: TrailMark, now: number): number {
+  return Math.max(0, 1 - (now - mark.born) / GHOST_TRAIL.seconds);
+}
+
+/** True when the ghost cannot afford a possession. */
+export function isLowEcto(ectoplasm: number, possessCost: number): boolean {
+  return ectoplasm < possessCost;
+}
+
+/** 0..1 pulse used by the low-ectoplasm warning. */
+export function lowPulse(now: number): number {
+  return 0.5 + 0.5 * Math.sin(now * HUD_STYLE.lowPulseHz * Math.PI * 2);
 }

@@ -22,8 +22,13 @@ import {
 import { Hud } from "../../ui/hud";
 import { gameAudio } from "../audio";
 import { bindKeys } from "../input";
-import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateTrail, walkBob, type TrailMark } from "../effects";
-import { ACTOR_LOOK, COLORS, FONT, FX, FX_COLORS, KIND_LABELS, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
+import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, ghostTrailFade, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateGhostTrail, updateTrail, walkBob, type TrailMark } from "../effects";
+import { drawStaticDressing, ensureGlowTexture } from "./dressingArt";
+import { drawObjectArt } from "./objectArt";
+import { pillWord } from "../pillWords";
+import { roomGlowPoints } from "../dressing";
+import { clampRect, pillRect, resolveLabels, type Rect } from "../labels";
+import { ACTOR_LOOK, COLORS, FIGURE, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
 
 const KINDS: readonly InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
@@ -38,6 +43,10 @@ export class MansionScene extends Phaser.Scene {
   private g!: Phaser.GameObjects.Graphics;
   private hud!: Hud;
   private actorLabels = new Map<InvestigatorKind, Phaser.GameObjects.Text>();
+  private objectLabels = new Map<ObjectId, Phaser.GameObjects.Text>();
+  private labelG!: Phaser.GameObjects.Graphics;
+  private glows: { img: Phaser.GameObjects.Image; base: number; phase: number }[] = [];
+  private ghostTrail: TrailMark[] = [];
   private ended = false;
   private keys: Record<"left" | "right" | "up" | "down" | "a" | "d" | "w" | "s", Phaser.Input.Keyboard.Key> | null = null;
   private scareFx = new Map<ObjectId, number>();
@@ -64,6 +73,8 @@ export class MansionScene extends Phaser.Scene {
     this.driftTarget = null;
     this.ended = false;
     this.actorLabels = new Map();
+    this.objectLabels = new Map();
+    this.ghostTrail = [];
     this.scareFx = new Map();
     this.stride = new Map();
     this.facing = new Map();
@@ -77,18 +88,30 @@ export class MansionScene extends Phaser.Scene {
     gameAudio.startHum();
     this.events.once("shutdown", () => gameAudio.stopHum());
 
+    // Static dressing is drawn once into its own Graphics under everything else.
+    drawStaticDressing(this.add.graphics().setDepth(-10));
     this.g = this.add.graphics();
-    const labelStyle = { fontFamily: FONT.family, fontSize: FONT.small, color: COLORS.roomLabel };
+    ensureGlowTexture(this);
+    this.glows = [];
+    const addGlow = (x: number, y: number, scale: number, alpha: number, phase: number) => {
+      const img = this.add.image(x, y, DRESSING.glowKey).setTint(DRESS_COLORS.candleGlow).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.5);
+      img.setDisplaySize(DRESSING.glowTexture * scale, DRESSING.glowTexture * scale);
+      this.glows.push({ img, base: alpha, phase });
+    };
+    roomGlowPoints().forEach((p, i) => addGlow(p.x, p.y, DRESSING.roomGlowScale, DRESSING.roomGlowAlpha, i * 1.7));
+    SCARE_OBJECTS.forEach((o, i) => addGlow(OBJECT_POSITIONS[o.id].x, OBJECT_POSITIONS[o.id].y, DRESSING.objectGlowScale, DRESSING.objectGlowAlpha, i * 0.9 + 0.5));
+    const labelStyle = { fontFamily: FONT.family, fontSize: FONT.small, color: COLORS.roomLabel, stroke: "#000000", strokeThickness: 3 };
     for (const id of ROOM_IDS) {
       const r = MANSION.rooms[id];
       this.add.text(r.x + SIZES.roomLineWidth * 2, r.y + SIZES.roomLineWidth * 2, ROOM_LABELS[id], labelStyle);
     }
     for (const o of SCARE_OBJECTS) {
       const p = OBJECT_POSITIONS[o.id];
-      this.add.text(p.x, p.y + SIZES.labelOffsetY, OBJECT_LABELS[o.id], labelStyle).setOrigin(0.5, 0);
+      this.objectLabels.set(o.id, this.add.text(p.x, p.y + LABEL_STYLE.objectOffsetY, OBJECT_LABELS[o.id], labelStyle).setOrigin(0.5, 0).setDepth(3));
     }
+    this.labelG = this.add.graphics().setDepth(3.5);
     for (const k of KINDS) {
-      this.actorLabels.set(k, this.add.text(0, 0, "", { fontFamily: FONT.family, fontSize: FONT.small, color: COLORS.text }).setOrigin(0.5));
+      this.actorLabels.set(k, this.add.text(0, 0, "", { fontFamily: FONT.family, fontSize: LABEL_STYLE.fontPx, color: COLORS.text }).setOrigin(0.5).setDepth(4));
     }
     for (const k of KINDS) {
       this.barkTexts.set(k, this.add.text(0, 0, "", { fontFamily: FONT.family, fontSize: POLISH.barkFontPx, color: POLISH_COLORS.bark, backgroundColor: "#14111ccc", padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(5).setVisible(false));
@@ -204,7 +227,7 @@ export class MansionScene extends Phaser.Scene {
     this.updateAudio(dt);
     this.updateOverlays();
     this.draw();
-    this.hud.update({ agents: this.actors.map((a) => a.agent), ectoFlash: ectoFlashFor(this.notice, this.now, POLISH.ectoFlashSeconds), ectoplasm: this.ghost.ectoplasm, timeLeft: this.timer.timeLeft, muted: gameAudio.muted });
+    this.hud.update({ agents: this.actors.map((a) => a.agent), ectoFlash: ectoFlashFor(this.notice, this.now, POLISH.ectoFlashSeconds), now: this.now, ectoplasm: this.ghost.ectoplasm, timeLeft: this.timer.timeLeft, muted: gameAudio.muted });
 
     const outcome = nightOutcome(this.actors.map((a) => a.agent.core), this.timer);
     if (outcome !== "ongoing") {
@@ -218,16 +241,6 @@ export class MansionScene extends Phaser.Scene {
   private draw(): void {
     const g = this.g;
     g.clear();
-    g.fillStyle(COLORS.floor).fillRect(0, 0, MANSION.width, MANSION.height);
-    g.lineStyle(SIZES.roomLineWidth, COLORS.roomLine);
-    for (const id of ROOM_IDS) {
-      const r = MANSION.rooms[id];
-      g.strokeRect(r.x, r.y, r.width, r.height);
-    }
-    // Front door and exit marker.
-    g.fillStyle(COLORS.door).fillCircle(MANSION.door.x, MANSION.door.y, SIZES.doorRadius);
-    g.lineStyle(SIZES.roomLineWidth, COLORS.exit).strokeCircle(MANSION.door.x, MANSION.door.y, SIZES.exitRadius);
-
     // Objects: warm flickering light, glow when the ghost is near, shake/rattle while a scare plays.
     const glowing = new Set(glowingObjects(this.ghost));
     const flicker = candleFlicker(this.now);
@@ -238,11 +251,10 @@ export class MansionScene extends Phaser.Scene {
       const prog = start === undefined ? null : effectProgress(this.now, start);
       const off = prog === null ? { x: 0, y: 0 } : shakeOffset(prog);
       if (prog !== null) flare = Math.max(flare, flareEnvelope(prog));
-      g.fillStyle(FX_COLORS.candle, FX.flickerLightAlpha * flicker).fillCircle(p.x, p.y, SIZES.glowRadius * FX.flickerLightScale);
       if (glowing.has(o.id)) g.lineStyle(SIZES.roomLineWidth, COLORS.objectGlow).strokeCircle(p.x, p.y, SIZES.glowRadius);
-      g.fillStyle(this.ghost.possessed === o.id ? COLORS.objectPossessed : COLORS.object).fillCircle(p.x + off.x, p.y + off.y, SIZES.objectRadius);
-      this.drawObjectIcon(o.id, p.x + off.x, p.y + off.y, prog, flicker);
+      drawObjectArt(g, o.id, p.x + off.x, p.y + off.y, prog, flicker, this.ghost.possessed === o.id);
     }
+    for (const gl of this.glows) gl.img.setAlpha(gl.base * candleFlicker(this.now + gl.phase));
 
     // Ghost: bright when possessing, revealed by a flash or flaring; faint wisp while drifting so the player can steer.
     const shown = this.ghost.possessed !== null || ghostRevealed(this.actors, this.now) || flare > 0;
@@ -251,9 +263,13 @@ export class MansionScene extends Phaser.Scene {
       g.lineStyle(SIZES.roomLineWidth * 2, FX_COLORS.flare, FX.flareAlpha * flare).strokeCircle(gp.x, gp.y, SIZES.ghostRadius + FX.flareRadius * (1 - flare));
       g.fillStyle(FX_COLORS.flare, FX.flareAlpha * flare * 0.5).fillCircle(gp.x, gp.y, SIZES.ghostRadius + FX.flareRadius * flare);
     }
-    this.drawGhost(gp.x, gp.y + ghostBob(this.now), shown ? SIZES.ghostAlpha : SIZES.ghostWanderAlpha, this.ghost.possessed !== null);
+    this.ghostTrail = updateGhostTrail(this.ghostTrail, gp, this.now);
+    for (const m of this.ghostTrail) g.fillStyle(GHOST_TRAIL.color, GHOST_TRAIL.alpha * ghostTrailFade(m, this.now)).fillCircle(m.x, m.y, GHOST_TRAIL.radius * (0.5 + 0.5 * ghostTrailFade(m, this.now)));
+    this.drawGhost(gp.x, gp.y + ghostBob(this.now), shown ? SIZES.ghostAlpha : SIZES.ghostWanderAlpha, this.ghost.possessed !== null, shown);
 
     // Investigators, driven by behaviourOf.
+    const pills = new Map<InvestigatorKind, Rect>();
+    const bodies: Rect[] = [];
     for (const a of this.actors) {
       const label = this.actorLabels.get(a.agent.kind)!;
       const b = behaviourOf(a.agent, this.now, MANSION.door);
@@ -263,16 +279,51 @@ export class MansionScene extends Phaser.Scene {
       label.setVisible(b.action !== "gone");
       if (b.action === "gone") continue;
       this.drawActor(a, b);
-      label.setPosition(a.pos.x, a.pos.y - SIZES.actorLabelOffsetY - KINDS.indexOf(a.agent.kind) * SIZES.actorLabelStaggerY).setText(`${KIND_LABELS[a.agent.kind]}\n${b.action}`);
+      label.setText(`${KIND_LABELS[a.agent.kind]} ${pillWord(a.agent.kind, b.action)}`);
+      pills.set(a.agent.kind, pillRect(a.pos.x, a.pos.y - LABEL_STYLE.liftPx, label.width, label.height, LABEL_STYLE.padX, LABEL_STYLE.padY));
+      bodies.push({ x: a.pos.x - FX.bodyWidth / 2, y: a.pos.y - FX.bodyHeight / 2 - FX.headRadius * 2, w: FX.bodyWidth, h: FX.bodyHeight + FX.headRadius * 2 });
     }
+    this.layoutLabels(pills, bodies);
 
     this.drawFog();
     this.drawVignette();
   }
 
+  /** Places investigator pills clear of each other and hides object labels that collide or are possessed. */
+  private layoutLabels(pills: Map<InvestigatorKind, Rect>, bodies: Rect[]): void {
+    const kinds = KINDS.filter((k) => pills.has(k));
+    const bounds: Rect = { x: 0, y: 0, w: MANSION.width, h: MANSION.height };
+    const ids = SCARE_OBJECTS.map((o) => o.id);
+    const objRects: Rect[] = ids.map((id) => {
+      const t = this.objectLabels.get(id)!;
+      return { x: t.x - t.width / 2, y: t.y, w: t.width, h: t.height };
+    });
+    const out = resolveLabels(
+      kinds.map((k) => pills.get(k)!),
+      objRects,
+      bodies,
+      ids.map((id) => this.ghost.possessed === id),
+      bounds,
+      LABEL_STYLE.gap,
+    );
+    ids.forEach((id, i) => this.objectLabels.get(id)!.setVisible(!out.hiddenObjects[i]));
+    const lg = this.labelG;
+    lg.clear();
+    kinds.forEach((k, i) => {
+      const r = clampRect(out.investigators[i]!, bounds);
+      lg.fillStyle(LABEL_STYLE.fill, LABEL_STYLE.fillAlpha).fillRoundedRect(r.x, r.y, r.w, r.h, LABEL_STYLE.radius);
+      lg.lineStyle(1, LABEL_STYLE.border, 0.9).strokeRoundedRect(r.x, r.y, r.w, r.h, LABEL_STYLE.radius);
+      this.actorLabels.get(k)!.setPosition(r.x + r.w / 2, r.y + r.h / 2);
+    });
+  }
+
   /** Sheet ghost: rounded head, straight sides, wavy hem, two eyes. Glows while possessing. */
-  private drawGhost(x: number, y: number, alpha: number, possessing: boolean): void {
+  private drawGhost(x: number, y: number, alpha: number, possessing: boolean, revealed: boolean): void {
     const g = this.g;
+    // Always-visible soft glow: wider and warmer-white when possessing, tighter and bluer while wandering.
+    const scale = possessing ? GHOST_GLOW.possessScale : revealed ? GHOST_GLOW.revealedScale : GHOST_GLOW.wanderScale;
+    const color = revealed || possessing ? GHOST_GLOW.color : GHOST_GLOW.wanderColor;
+    for (const l of GHOST_GLOW.layers) g.fillStyle(color, l.a).fillCircle(x, y, GHOST_GLOW.baseRadius * l.r * scale);
     const w = POLISH.ghostBodyWidth;
     const h = POLISH.ghostBodyHeight;
     if (possessing) g.fillStyle(POLISH_COLORS.possessGlow, POLISH.possessGlowAlpha).fillCircle(x, y, POLISH.possessGlowRadius);
@@ -323,52 +374,6 @@ export class MansionScene extends Phaser.Scene {
     }
   }
 
-  private drawObjectIcon(id: ObjectId, x: number, y: number, prog: number | null, flicker: number): void {
-    const g = this.g;
-    const s = FX.objectIconSize;
-    switch (id) {
-      case "chandelier": {
-        const swing = prog === null ? 0 : Math.sin(prog * FX.scareSeconds * FX.chandelierSwingHz * Math.PI * 2) * FX.chandelierSwingRad * (1 - prog);
-        const ex = x + Math.sin(swing) * s;
-        const ey = y - s + Math.cos(swing) * s;
-        g.lineStyle(SIZES.roomLineWidth, FX_COLORS.pendulum).lineBetween(x, y - s, ex, ey);
-        // Candles gutter during the scare, then relight.
-        const flame = FX.flameRadius * (prog === null ? flicker : FX.gutterMin + (1 - FX.gutterMin) * prog);
-        g.fillStyle(FX_COLORS.candle).fillCircle(ex, ey, flame);
-        break;
-      }
-      case "piano": {
-        const slam = prog !== null && prog >= FX.pianoSlamAt;
-        const angle = slam ? 0 : -FX.pianoLidOpenRad * (prog === null ? 1 : 1 - prog / FX.pianoSlamAt);
-        g.fillStyle(FX_COLORS.piano).fillRect(x - s, y - s / 2, s * 2, s);
-        g.lineStyle(SIZES.roomLineWidth, FX_COLORS.pianoLid).lineBetween(x - s, y - s / 2, x - s + Math.cos(angle) * s * 2, y - s / 2 + Math.sin(angle) * s * 2);
-        break;
-      }
-      case "mirror": {
-        g.fillStyle(FX_COLORS.mirror).fillRect(x - s / 2, y - s, s, s * 2);
-        if (prog !== null && prog >= FX.mirrorCrackAt) {
-          g.lineStyle(1, FX_COLORS.crack).lineBetween(x - s / 2, y - s / 2, x + s / 2, y).lineBetween(x + s / 2, y, x - s / 4, y + s);
-        }
-        break;
-      }
-      case "painting": {
-        const tilt = prog === null ? 0 : Math.min(1, prog / FX.paintingDropAt) * FX.paintingTiltRad;
-        const drop = prog !== null && prog >= FX.paintingDropAt ? ((prog - FX.paintingDropAt) / (1 - FX.paintingDropAt)) * FX.paintingDropPx : 0;
-        const c = Math.cos(tilt);
-        const sn = Math.sin(tilt);
-        const corners: [number, number][] = [
-          [-s, -s * 0.75],
-          [s, -s * 0.75],
-          [s, s * 0.75],
-          [-s, s * 0.75],
-        ];
-        const pts = corners.map(([px, py]) => new Phaser.Math.Vector2(x + px * c - py * sn, y + drop + px * sn + py * c));
-        g.lineStyle(SIZES.roomLineWidth, FX_COLORS.frame).strokePoints(pts, true);
-        break;
-      }
-    }
-  }
-
   private drawActor(a: Actor, b: Behaviour): void {
     const g = this.g;
     const kind = a.agent.kind;
@@ -387,9 +392,28 @@ export class MansionScene extends Phaser.Scene {
 
     const w = FX.bodyWidth;
     const h = FX.bodyHeight;
+    const headY = y - h / 2 - FX.headRadius / 2;
+    g.fillStyle(0x000000, FIGURE.shadowAlpha).fillEllipse(x, y + h / 2, w * 1.3, 6);
     g.fillStyle(look.coat).fillRect(x - w / 2, y - h / 2, w, h);
     g.fillStyle(look.accent).fillRect(x - w / 2, y - h / 8, w, h / 6);
-    g.fillStyle(STATE_COLORS[agentState(a.agent)]).fillCircle(x, y - h / 2 - FX.headRadius / 2, FX.headRadius);
+    g.lineStyle(1.5, FIGURE.outline, 0.9).strokeRect(x - w / 2, y - h / 2, w, h);
+    if (kind === "medium") {
+      // Shawl: a draped triangle over the shoulders with a fringed hem.
+      const d = FIGURE.shawl.drop;
+      g.fillStyle(FIGURE.shawl.base).fillTriangle(x - w / 2 - 3, y - h / 2 + 1, x + w / 2 + 3, y - h / 2 + 1, x, y - h / 2 + d + 6);
+      g.lineStyle(1.5, FIGURE.shawl.fringe, 0.95).lineBetween(x - w / 2 - 3, y - h / 2 + 1, x, y - h / 2 + d + 6).lineBetween(x + w / 2 + 3, y - h / 2 + 1, x, y - h / 2 + d + 6);
+    }
+    if (kind === "skeptic") {
+      // Notebook held at the side, with ruled lines and a pencil.
+      const n = FIGURE.notebook;
+      const nx = x - dir * (w / 2 + 1) - n.w / 2;
+      g.fillStyle(n.paper).fillRect(nx, y - n.h / 2, n.w, n.h);
+      g.lineStyle(1, FIGURE.outline, 0.9).strokeRect(nx, y - n.h / 2, n.w, n.h);
+      g.lineStyle(1, n.ruling).lineBetween(nx + 1.5, y - 2, nx + n.w - 1.5, y - 2).lineBetween(nx + 1.5, y + 1, nx + n.w - 1.5, y + 1).lineBetween(nx + 1.5, y + 4, nx + n.w - 1.5, y + 4);
+      g.lineStyle(2, n.pencil).lineBetween(nx + n.w - 1, y - n.h / 2 - 2, nx + n.w - 1, y - n.h / 2 + 3);
+    }
+    g.fillStyle(FIGURE.skin).fillCircle(x, headY, FX.headRadius);
+    g.lineStyle(FIGURE.headRingWidth, STATE_COLORS[agentState(a.agent)]).strokeCircle(x, headY, FX.headRadius);
 
     if (b.action === "pause" && kind === "medium") {
       const pulse = 0.5 + 0.5 * Math.sin(this.now * FX.senseRingHz * Math.PI * 2);
@@ -401,7 +425,12 @@ export class MansionScene extends Phaser.Scene {
     if (kind === "photographer") {
       const raised = b.action === "pause";
       const cy = raised ? y - h / 2 : y;
-      g.fillStyle(look.accent).fillRect(x + dir * (w / 2) - (dir < 0 ? FX.cameraWidth : 0), cy - FX.cameraHeight / 2, FX.cameraWidth, FX.cameraHeight);
+      const c = FIGURE.camera;
+      const cx0 = x + dir * (w / 2) - (dir < 0 ? c.w : 0);
+      g.lineStyle(1, FIGURE.camera.strap, 0.9).lineBetween(x - dir * (w / 2 - 2), y - h / 2, cx0 + c.w / 2, cy - c.h / 2);
+      g.fillStyle(c.body).fillRect(cx0, cy - c.h / 2, c.w, c.h);
+      g.lineStyle(1, look.accent).strokeRect(cx0, cy - c.h / 2, c.w, c.h);
+      g.fillStyle(c.lens).fillCircle(cx0 + c.w / 2, cy, 3).fillStyle(look.accent).fillRect(cx0 + 2, cy - c.h / 2 - 2, 4, 2);
       if (flashRevealsGhost(a.agent, this.now)) {
         const k = Math.max(0, (a.agent.flashUntil - this.now) / PHOTOGRAPHER.flashSeconds);
         g.fillStyle(FX_COLORS.flash, Math.min(1, k) * FX.flashAlpha).fillCircle(x + dir * w, cy, FX.flashBurstRadius * Math.min(1, k));
