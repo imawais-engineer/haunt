@@ -39,7 +39,7 @@ describe("stateWord", () => {
       expect(stateWord(k, "rattled")).toBe("frozen");
       expect(stateWord(k, "panicked")).toBe("retreating");
       expect(stateWord(k, "fleeing")).toBe("fleeing");
-      expect(stateWord(k, "gone")).toBe("gone");
+      expect(stateWord(k, "gone")).toBe("fled");
     }
   });
   it("agrees with the pill word for the matching action", () => {

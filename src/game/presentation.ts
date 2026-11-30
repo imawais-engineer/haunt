@@ -420,7 +420,7 @@ export const PILL_WORDS = {
   freeze: "frozen",
   "back-away": "retreating",
   "run-to-door": "fleeing",
-  gone: "gone",
+  gone: "fled",
 } as const;
 
 /** Layout of the doorways, the front-door porch and the void wallpaper. */

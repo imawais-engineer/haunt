@@ -56,4 +56,4 @@ Rendering only, no core or balance changes. Screenshots: `docs/visual-polish/fix
 5. Investigators are larger (18x26) with a skin-tone head ringed in the state colour: Photographer camera and strap, Medium shawl, Skeptic notebook and pencil.
 6. Pills use plain words via `pillWord` (`src/game/pillWords.ts`): searching (Skeptic), sensing (Medium), watching (Photographer), frozen, retreating, fleeing.
 
-Verification: `npm test` (144 pass), `npm run build`, headless `playtest.mjs win` and `lose` with no page errors.
+Verification: `npm test` (147 pass), `npm run build`, headless `playtest.mjs win` and `lose` with no page errors.
