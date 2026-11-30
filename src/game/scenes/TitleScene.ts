@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { candleFlicker, ghostBob } from "../effects";
-import { CANVAS, COLORS, FAINT_FOG, FONT, FX_COLORS, POLISH, POLISH_COLORS, SCREEN, TEXT } from "../presentation";
+import { titleButtonRects, titleChoiceAt, titleChoiceForKey, type TitleChoice } from "../title";
+import { CANVAS, COLORS, TITLE_BUTTONS, FAINT_FOG, FONT, FX_COLORS, POLISH, POLISH_COLORS, SCREEN, TEXT } from "../presentation";
 import { drawFogBands, drawGradient } from "./backdrop";
 
 export class TitleScene extends Phaser.Scene {
@@ -26,10 +27,30 @@ export class TitleScene extends Phaser.Scene {
         wordWrap: { width: SCREEN.wrapWidth },
       })
       .setOrigin(0.5);
-    this.add.text(cx, SCREEN.hintY, TEXT.startHint, { fontFamily: FONT.family, fontSize: FONT.medium, color: COLORS.roomLabel }).setOrigin(0.5);
-    const start = () => this.scene.start("Mansion");
-    this.input.once("pointerdown", start);
-    this.input.keyboard?.once("keydown-ENTER", start);
+    this.add.text(cx, SCREEN.hintY, TEXT.startHint + "\n" + TITLE_BUTTONS.hint, { fontFamily: FONT.family, fontSize: FONT.medium, color: COLORS.roomLabel }).setOrigin(0.5);
+    const rects = titleButtonRects(cx);
+    const face = this.add.graphics();
+    const B = TITLE_BUTTONS;
+    (["play", "demo"] as const).forEach((choice) => {
+      const r = rects[choice];
+      const isPlay = choice === "play";
+      face.fillStyle(isPlay ? B.fillDefault : B.fill).fillRoundedRect(r.x, r.y, r.w, r.h, B.radius);
+      face.lineStyle(2, isPlay ? B.borderDefault : B.border).strokeRoundedRect(r.x, r.y, r.w, r.h, B.radius);
+      this.add.text(r.x + r.w / 2, r.y + r.h / 2, isPlay ? B.playLabel : B.demoLabel, { fontFamily: FONT.family, fontSize: B.fontPx, color: COLORS.buttonText }).setOrigin(0.5);
+    });
+    let started = false;
+    const onKey = (e: KeyboardEvent) => {
+      const choice = titleChoiceForKey(e.key);
+      if (choice) start(choice);
+    };
+    const start = (choice: TitleChoice) => {
+      if (started) return;
+      started = true;
+      this.input.keyboard?.off("keydown", onKey);
+      this.scene.start("Mansion", { computer: choice === "demo" });
+    };
+    this.input.once("pointerdown", (p: Phaser.Input.Pointer) => start(titleChoiceAt(cx, p.worldX, p.worldY)));
+    this.input.keyboard?.on("keydown", onKey);
   }
 
   update(_time: number, delta: number): void {

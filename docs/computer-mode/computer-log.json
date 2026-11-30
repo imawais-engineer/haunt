@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "wall": 18,
+      "msg": "full demo started"
+    },
+    {
+      "wall": 260,
+      "msg": "demo ended",
+      "outcome": "win",
+      "lastSample": {
+        "computer": true,
+        "badge": true,
+        "now": 236.1372333333328,
+        "timeLeft": 63.86276666666685,
+        "ecto": 20.901560000000213,
+        "possessed": "chandelier",
+        "gone": 2
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "demo started from the Computer Demo button with the badge showing",
+      "ok": true,
+      "computer": true,
+      "badge": true,
+      "now": 0.9832866666666649,
+      "timeLeft": 299.0167133333341,
+      "ecto": 74,
+      "possessed": "chandelier",
+      "gone": 0
+    },
+    {
+      "name": "bot is acting (ectoplasm spent or possessing)",
+      "ok": true,
+      "ecto": 74,
+      "possessed": "chandelier"
+    },
+    {
+      "name": "a keypress hands control to the user and removes the badge",
+      "ok": true,
+      "computer": false,
+      "badge": false,
+      "now": 1.233286666666664,
+      "timeLeft": 298.76671333333434,
+      "ecto": 74,
+      "possessed": "chandelier",
+      "gone": 0
+    },
+    {
+      "name": "a click also hands control to the user",
+      "ok": true,
+      "computer": false,
+      "badge": false,
+      "now": 0.7499466666666657,
+      "timeLeft": 299.2500533333339,
+      "ecto": 94,
+      "possessed": "chandelier",
+      "gone": 0
+    },
+    {
+      "name": "key C starts the demo and that press does not hand over",
+      "ok": true,
+      "computer": true,
+      "badge": true,
+      "now": 0.4332333333333333,
+      "timeLeft": 299.56676666666687,
+      "ecto": 94,
+      "possessed": "chandelier",
+      "gone": 0
+    },
+    {
+      "name": "Play starts in user mode with no badge",
+      "ok": true,
+      "computer": false,
+      "badge": false,
+      "now": 0.09986666666666671,
+      "timeLeft": 299.9001333333334,
+      "ecto": 100,
+      "possessed": null,
+      "gone": 0
+    },
+    {
+      "name": "Enter starts in user mode",
+      "ok": true,
+      "computer": false,
+      "badge": false,
+      "now": 0.06658666666666672,
+      "timeLeft": 299.9334133333334,
+      "ecto": 100,
+      "possessed": null,
+      "gone": 0
+    },
+    {
+      "name": "computer wins the demo",
+      "ok": true
+    },
+    {
+      "name": "demo kept the badge to the end (no hand-over)",
+      "ok": true,
+      "last": {
+        "computer": true,
+        "badge": true,
+        "now": 236.1372333333328,
+        "timeLeft": 63.86276666666685,
+        "ecto": 20.901560000000213,
+        "possessed": "chandelier",
+        "gone": 2
+      }
+    },
+    {
+      "name": "time left at the end is about a minute or more",
+      "ok": true,
+      "timeLeft": 63.86276666666685
+    },
+    {
+      "name": "restart after a demo starts a user-mode night",
+      "ok": true,
+      "computer": false,
+      "badge": false,
+      "now": 0.33,
+      "timeLeft": 299.67,
+      "ecto": 100,
+      "possessed": null,
+      "gone": 0
+    },
+    {
+      "name": "no page errors or console errors (WebGL driver warnings from software GL are logged separately)",
+      "ok": true,
+      "errors": []
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "[.WebGL-0x6f4003be200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x6f4003be200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x6f4003be200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x6f4003be200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "screenshots": [
+    "1-title.png",
+    "2-demo-badge.png",
+    "3-after-keypress.png",
+    "4-mid-night.png",
+    "5-end.png",
+    "6-restart-user-mode.png"
+  ],
+  "browser": "159.0.8154.6",
+  "timeLeftAtWin": 63.86276666666685,
+  "pageErrors": []
+}

@@ -475,3 +475,38 @@ export const FIGURE = {
   shawl: { drop: 12, fringe: 0xd7b8f0, base: 0x7a4f9c },
   camera: { w: 14, h: 10, body: 0x1c1a22, lens: 0x9ad0e8, strap: 0xf0e2b0 },
 } as const;
+
+/** Day 8 Computer Mode: title buttons and the on-screen badge. Pixels in canvas space unless noted. */
+export const COMPUTER = {
+  badgeText: "COMPUTER PLAYING",
+  badgeSubtext: "Press any key or click to take over",
+  badgeX: CANVAS.width / 2,
+  badgeY: 10,
+  badgeFontPx: "18px",
+  badgeSubFontPx: "12px",
+  badgeColor: "#ffd479",
+  badgeSubColor: "#e8e2f0",
+  badgeFill: 0x14111c,
+  badgeFillAlpha: 0.82,
+  badgeBorder: 0xffd479,
+  badgePadX: 14,
+  badgePadY: 6,
+  badgeDepth: 20,
+} as const;
+
+/** Title screen buttons. Hit rectangles are shared by drawing and click handling. */
+export const TITLE_BUTTONS = {
+  y: 392,
+  width: 210,
+  height: 44,
+  gap: 28,
+  playLabel: "Play",
+  demoLabel: "Computer Demo",
+  fill: 0x3a3150,
+  fillDefault: 0x4b3f6b,
+  border: 0x9d8fb0,
+  borderDefault: 0xb8f2ff,
+  fontPx: "20px",
+  radius: 8,
+  hint: "Enter to play. C for a computer demo.",
+} as const;
