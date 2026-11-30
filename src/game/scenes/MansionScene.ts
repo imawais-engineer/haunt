@@ -22,13 +22,15 @@ import {
 import { Hud } from "../../ui/hud";
 import { gameAudio } from "../audio";
 import { bindKeys } from "../input";
+import { resolveClick } from "../clicks";
+import { decide, initialMemory, shouldHandOver, type ComputerCommand, type ComputerMemory, type ComputerView } from "../computer";
 import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, ghostTrailFade, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateGhostTrail, updateTrail, walkBob, type TrailMark } from "../effects";
 import { drawStaticDressing, ensureGlowTexture } from "./dressingArt";
 import { drawObjectArt } from "./objectArt";
 import { pillWord } from "../pillWords";
 import { roomGlowPoints } from "../dressing";
 import { clampRect, pillRect, resolveLabels, type Rect } from "../labels";
-import { ACTOR_LOOK, COLORS, FIGURE, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
+import { ACTOR_LOOK, COMPUTER, COLORS, FIGURE, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
 
 const KINDS: readonly InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
@@ -60,12 +62,24 @@ export class MansionScene extends Phaser.Scene {
   private lastState = new Map<InvestigatorKind, string>();
   private barks = new Map<InvestigatorKind, { text: string; born: number }>();
   private barkTexts = new Map<InvestigatorKind, Phaser.GameObjects.Text>();
+  /** Computer Mode: true while the bot plays. Any user press sets it false for the rest of the night. */
+  private computer = false;
+  private computerMemory: ComputerMemory = initialMemory;
+  private computerStartedAt = 0;
+  private badge: Phaser.GameObjects.Container | null = null;
 
   constructor() {
     super("Mansion");
   }
 
+  init(data?: { computer?: boolean }): void {
+    this.computer = data?.computer === true;
+  }
+
   create(): void {
+    this.computerMemory = initialMemory;
+    this.computerStartedAt = performance.now();
+    this.badge = null;
     this.ghost = createGhost(ECTOPLASM.start);
     this.actors = KINDS.map((k) => createActor(createAgent(k, 0)));
     this.timer = new NightTimer();
@@ -120,6 +134,7 @@ export class MansionScene extends Phaser.Scene {
     this.hud = new Hud(this, KINDS, { onScare: () => this.doScare(), onRelease: () => this.doRelease(), onMute: () => gameAudio.toggleMute() });
 
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.onClick({ x: p.worldX, y: p.worldY }));
+    if (this.computer) this.startComputerMode();
     const bound = bindKeys(this.input.keyboard, Phaser.Input.Keyboard.KeyCodes, {
       onScare: () => this.doScare(),
       onPossess: () => this.doPossess(),
@@ -133,33 +148,61 @@ export class MansionScene extends Phaser.Scene {
     });
   }
 
-  private objectAt(p: Point): ObjectId | null {
-    let best: ObjectId | null = null;
-    let bestD: number = SIZES.objectHitRadius;
-    for (const o of SCARE_OBJECTS) {
-      const d = distance(p, OBJECT_POSITIONS[o.id]);
-      if (d <= bestD) {
-        best = o.id;
-        bestD = d;
-      }
-    }
-    return best;
+  private onClick(p: Point): void {
+    const r = resolveClick(this.ghost, p);
+    if (r.scare) return this.doScare();
+    if (r.driftTarget !== undefined) this.driftTarget = r.driftTarget;
+    if (r.notice) this.showNotice(r.notice);
+    this.ghost = r.ghost;
   }
 
-  private onClick(p: Point): void {
-    if (p.y >= MANSION.height) return;
-    const id = this.objectAt(p);
-    if (id && this.ghost.possessed === id) return this.doScare();
-    if (id) {
-      this.driftTarget = null;
-      // Clicking a different object while possessing: release, then fly to the new one.
-      if (this.ghost.possessed) this.ghost = release(this.ghost);
-      const msg = insufficientMessage(this.ghost.ectoplasm, GHOST.possessCost);
-      if (msg) this.showNotice(msg);
-      this.ghost = headFor(this.ghost, id);
-    } else if (!this.ghost.possessed) {
-      this.driftTarget = p;
-    }
+  /** Shows the badge and listens for the first user press after the one that started the demo. */
+  private startComputerMode(): void {
+    const c = COMPUTER;
+    const title = this.add.text(0, 0, c.badgeText, { fontFamily: FONT.family, fontSize: c.badgeFontPx, color: c.badgeColor, stroke: "#000000", strokeThickness: 3 }).setOrigin(0.5, 0);
+    const sub = this.add.text(0, title.height + 2, c.badgeSubtext, { fontFamily: FONT.family, fontSize: c.badgeSubFontPx, color: c.badgeSubColor, stroke: "#000000", strokeThickness: 2 }).setOrigin(0.5, 0);
+    const w = Math.max(title.width, sub.width) + c.badgePadX * 2;
+    const h = title.height + sub.height + 2 + c.badgePadY * 2;
+    const box = this.add.graphics();
+    box.fillStyle(c.badgeFill, c.badgeFillAlpha).fillRoundedRect(-w / 2, -c.badgePadY, w, h, 8);
+    box.lineStyle(2, c.badgeBorder, 0.9).strokeRoundedRect(-w / 2, -c.badgePadY, w, h, 8);
+    this.badge = this.add.container(c.badgeX, c.badgeY, [box, title, sub]).setDepth(c.badgeDepth);
+    const press = (time: number, repeat?: boolean) => {
+      if (this.computer && shouldHandOver({ time, repeat }, this.computerStartedAt)) this.handOverToUser();
+    };
+    const onKey = (e: KeyboardEvent) => press(e.timeStamp, e.repeat);
+    const onPointer = (p: Phaser.Input.Pointer) => press(p.event?.timeStamp ?? performance.now());
+    this.input.keyboard?.on("keydown", onKey);
+    this.input.on("pointerdown", onPointer);
+    this.events.once("shutdown", () => {
+      this.input.keyboard?.off("keydown", onKey);
+      this.input.off("pointerdown", onPointer);
+    });
+  }
+
+  /** Switches to user control and removes the badge. */
+  private handOverToUser(): void {
+    this.computer = false;
+    this.badge?.destroy();
+    this.badge = null;
+  }
+
+  /** One bot step: build what a human can see, decide, and route commands through the human handlers. */
+  private runComputer(): void {
+    const view: ComputerView = {
+      now: this.now,
+      ghost: { ectoplasm: Math.floor(this.ghost.ectoplasm), possessed: this.ghost.possessed, heading: this.ghost.heading },
+      investigators: this.actors.map((a) => ({ pos: a.pos, sanity: Math.ceil(a.agent.core.sanity), state: agentState(a.agent) })),
+    };
+    const r = decide(view, this.computerMemory);
+    this.computerMemory = r.memory;
+    for (const c of r.commands) this.applyComputerCommand(c);
+  }
+
+  private applyComputerCommand(c: ComputerCommand): void {
+    if (c.type === "click") this.onClick(c.point);
+    else if (c.type === "scare") this.doScare();
+    else this.doRelease();
   }
 
   private showNotice(text: string): void {
@@ -204,6 +247,7 @@ export class MansionScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, SIZES.maxFrameSeconds);
     this.now += dt;
     this.timer.tick(dt);
+    if (this.computer) this.runComputer();
 
     const k = this.keys;
     const dir = k ? keyDirection(k.left.isDown || k.a.isDown, k.right.isDown || k.d.isDown, k.up.isDown || k.w.isDown, k.down.isDown || k.s.isDown) : { x: 0, y: 0 };

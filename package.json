@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "simulate:balance": "tsx scripts/simulate-balance.ts",
+    "simulate:computer": "tsx scripts/simulate-computer.ts",
     "playtest:prod": "node scripts/playtest-prod.mjs"
   },
   "dependencies": {

@@ -32,6 +32,6 @@ export class EndScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.add.text(cx, SCREEN.hintY, TEXT.restartHint, { fontFamily: FONT.family, fontSize: FONT.medium, color: COLORS.roomLabel }).setOrigin(0.5);
-    bindRestart(this.input, () => this.scene.start("Mansion"));
+    bindRestart(this.input, () => this.scene.start("Mansion", { computer: false }));
   }
 }
