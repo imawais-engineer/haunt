@@ -1,0 +1,15 @@
+PASS demo started from the Computer Demo button with the badge showing {"computer":true,"badge":true,"now":1.0999333333333312,"timeLeft":298.9000666666675,"ecto":74,"possessed":"chandelier","gone":0}
+PASS bot is acting (ectoplasm spent or possessing) {"ecto":74,"possessed":"chandelier"}
+PASS a keypress hands control to the user and removes the badge {"computer":false,"badge":false,"now":1.366599999999997,"timeLeft":298.6334000000011,"ecto":74,"possessed":"chandelier","gone":0}
+PASS a click also hands control to the user {"computer":false,"badge":false,"now":0.8498666666666654,"timeLeft":299.150133333334,"ecto":94,"possessed":"chandelier","gone":0}
+PASS key C starts the demo and that press does not hand over {"computer":true,"badge":true,"now":0.4665533333333331,"timeLeft":299.53344666666686,"ecto":94,"possessed":"chandelier","gone":0}
+PASS Play starts in user mode with no badge {"computer":false,"badge":false,"now":0.18320666666666668,"timeLeft":299.81679333333335,"ecto":100,"possessed":null,"gone":0}
+PASS Enter starts in user mode {"computer":false,"badge":false,"now":0.06663333333333335,"timeLeft":299.93336666666664,"ecto":100,"possessed":null,"gone":0}
+full demo started 
+demo ended {"outcome":"win","lastSample":{"computer":true,"badge":true,"now":232.38732000000599,"timeLeft":67.61267999999487,"ecto":20.481919999999818,"possessed":"chandelier","gone":2}}
+PASS computer wins the demo 
+PASS demo kept the badge to the end (no hand-over) {"last":{"computer":true,"badge":true,"now":232.38732000000599,"timeLeft":67.61267999999487,"ecto":20.481919999999818,"possessed":"chandelier","gone":2}}
+PASS time left at the end is about a minute or more {"timeLeft":67.61267999999487}
+PASS restart after a demo starts a user-mode night {"computer":false,"badge":false,"now":0.4483199999999983,"timeLeft":299.55168,"ecto":100,"possessed":null,"gone":0}
+PASS no page errors or console errors (WebGL driver warnings from software GL are logged separately) {"errors":[]}
+EXIT 0

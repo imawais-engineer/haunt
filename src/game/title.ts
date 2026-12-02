@@ -26,8 +26,15 @@ export function titleChoiceAt(centerX: number, x: number, y: number): TitleChoic
   return inside(titleButtonRects(centerX).demo, x, y) ? "demo" : "play";
 }
 
-/** Enter plays, C starts the demo. Other keys do nothing. */
-export function titleChoiceForKey(key: string): TitleChoice | null {
+export interface KeyMods {
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
+  readonly altKey?: boolean;
+}
+
+/** Enter plays, C starts the demo. Other keys, and any key chorded with Ctrl, Cmd or Alt, do nothing. */
+export function titleChoiceForKey(key: string, mods: KeyMods = {}): TitleChoice | null {
+  if (mods.ctrlKey || mods.metaKey || mods.altKey) return null;
   const k = key.toUpperCase();
   if (k === "ENTER") return "play";
   if (k === "C") return "demo";

@@ -20,17 +20,23 @@ import {
   type Ghost,
 } from "../../core/possession";
 import { Hud } from "../../ui/hud";
+import { createButton, type ButtonHandle } from "../../ui/button";
+import { pauseButtonRect } from "../layout";
+import { initialPause, togglePause, resumePause, type PauseState } from "../pause";
+import { bannerAlpha, bannerForTransition, countGone, currentBanner, emptyBanners, enqueueBanner, initialDawnWarning, inDawnWarning, nightSecondsUsed, stepDawnWarning, tickBanners, type BannerQueue, type DawnWarningState } from "../progress";
 import { gameAudio } from "../audio";
-import { bindKeys } from "../input";
+import { bindKeys, onCanvasPress } from "../input";
 import { resolveClick } from "../clicks";
 import { decide, initialMemory, shouldHandOver, type ComputerCommand, type ComputerMemory, type ComputerView } from "../computer";
 import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, ghostTrailFade, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateGhostTrail, updateTrail, walkBob, type TrailMark } from "../effects";
 import { drawStaticDressing, ensureGlowTexture } from "./dressingArt";
 import { drawObjectArt } from "./objectArt";
+import { createWispPool, spawnBurst, updateWisps, wispFade, budgetLimit, smoothFrameMs, unit } from "../wisps";
+import { createMotes, updateMotes, moteTwinkle } from "../motes";
 import { pillWord } from "../pillWords";
 import { roomGlowPoints } from "../dressing";
 import { clampRect, pillRect, resolveLabels, type Rect } from "../labels";
-import { ACTOR_LOOK, COMPUTER, COLORS, FIGURE, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
+import { CANVAS, ACTOR_LOOK, COMPUTER, COLORS, FIGURE, PAUSE, PROGRESS, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, MOTES, WISPS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
 
 const KINDS: readonly InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
@@ -47,7 +53,11 @@ export class MansionScene extends Phaser.Scene {
   private actorLabels = new Map<InvestigatorKind, Phaser.GameObjects.Text>();
   private objectLabels = new Map<ObjectId, Phaser.GameObjects.Text>();
   private labelG!: Phaser.GameObjects.Graphics;
-  private glows: { img: Phaser.GameObjects.Image; base: number; phase: number }[] = [];
+  private glows: { img: Phaser.GameObjects.Image; base: number; phase: number; rate: number }[] = [];
+  private fogImg!: Phaser.GameObjects.Image;
+  private wisps = createWispPool();
+  private motes = createMotes();
+  private frameMs = 16;
   private ghostTrail: TrailMark[] = [];
   private ended = false;
   private keys: Record<"left" | "right" | "up" | "down" | "a" | "d" | "w" | "s", Phaser.Input.Keyboard.Key> | null = null;
@@ -67,6 +77,13 @@ export class MansionScene extends Phaser.Scene {
   private computerMemory: ComputerMemory = initialMemory;
   private computerStartedAt = 0;
   private badge: Phaser.GameObjects.Container | null = null;
+  private pauseState: PauseState = initialPause;
+  private pauseUi: { items: Phaser.GameObjects.GameObject[]; button: ButtonHandle } | null = null;
+  private scares = 0;
+  private dawnWarning: DawnWarningState = initialDawnWarning;
+  private banners: BannerQueue = emptyBanners;
+  private bannerG!: Phaser.GameObjects.Graphics;
+  private bannerText!: Phaser.GameObjects.Text;
 
   constructor() {
     super("Mansion");
@@ -80,6 +97,11 @@ export class MansionScene extends Phaser.Scene {
     this.computerMemory = initialMemory;
     this.computerStartedAt = performance.now();
     this.badge = null;
+    this.pauseState = initialPause;
+    this.scares = 0;
+    this.dawnWarning = initialDawnWarning;
+    this.banners = emptyBanners;
+    gameAudio.setPaused(false);
     this.ghost = createGhost(ECTOPLASM.start);
     this.actors = KINDS.map((k) => createActor(createAgent(k, 0)));
     this.timer = new NightTimer();
@@ -100,17 +122,26 @@ export class MansionScene extends Phaser.Scene {
     this.barks = new Map();
     this.barkTexts = new Map();
     gameAudio.startHum();
-    this.events.once("shutdown", () => gameAudio.stopHum());
+    this.events.once("shutdown", () => {
+      gameAudio.stopHum();
+      gameAudio.setPaused(false);
+    });
 
     // Static dressing is drawn once into its own Graphics under everything else.
-    drawStaticDressing(this.add.graphics().setDepth(-10));
+    // Baked once into a texture (a Graphics would be re-triangulated every frame). Cached across scene restarts.
+    this.bake("mansion-static", (g) => drawStaticDressing(g));
+    this.add.image(0, 0, "mansion-static").setOrigin(0, 0).setDepth(-10);
     this.g = this.add.graphics();
+    this.wisps = createWispPool();
+    this.motes = createMotes();
+    this.frameMs = 16;
+    this.buildAtmosphere();
     ensureGlowTexture(this);
     this.glows = [];
     const addGlow = (x: number, y: number, scale: number, alpha: number, phase: number) => {
       const img = this.add.image(x, y, DRESSING.glowKey).setTint(DRESS_COLORS.candleGlow).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.5);
       img.setDisplaySize(DRESSING.glowTexture * scale, DRESSING.glowTexture * scale);
-      this.glows.push({ img, base: alpha, phase });
+      this.glows.push({ img, base: alpha, phase, rate: DRESSING.glowRateMin + unit(phase * 7.3 + x) * (DRESSING.glowRateMax - DRESSING.glowRateMin) });
     };
     roomGlowPoints().forEach((p, i) => addGlow(p.x, p.y, DRESSING.roomGlowScale, DRESSING.roomGlowAlpha, i * 1.7));
     SCARE_OBJECTS.forEach((o, i) => addGlow(OBJECT_POSITIONS[o.id].x, OBJECT_POSITIONS[o.id].y, DRESSING.objectGlowScale, DRESSING.objectGlowAlpha, i * 0.9 + 0.5));
@@ -131,15 +162,33 @@ export class MansionScene extends Phaser.Scene {
       this.barkTexts.set(k, this.add.text(0, 0, "", { fontFamily: FONT.family, fontSize: POLISH.barkFontPx, color: POLISH_COLORS.bark, backgroundColor: "#14111ccc", padding: { x: 4, y: 2 } }).setOrigin(0.5).setDepth(5).setVisible(false));
     }
     this.noticeText = this.add.text(0, 0, "", { fontFamily: FONT.family, fontSize: FONT.medium, color: POLISH_COLORS.notice, stroke: "#000000", strokeThickness: 3 }).setOrigin(0.5).setDepth(6).setVisible(false);
-    this.hud = new Hud(this, KINDS, { onScare: () => this.doScare(), onRelease: () => this.doRelease(), onMute: () => gameAudio.toggleMute() });
+    this.bannerG = this.add.graphics().setDepth(PROGRESS.bannerDepth);
+    this.bannerText = this.add
+      .text(CANVAS.width / 2, PROGRESS.bannerY, "", { fontFamily: FONT.family, fontSize: PROGRESS.bannerFontPx, color: PROGRESS.bannerText, stroke: "#000000", strokeThickness: 3 })
+      .setOrigin(0.5)
+      .setDepth(PROGRESS.bannerDepth + 1)
+      .setVisible(false);
+    // HUD clicks are ignored while paused. The M key (below) still toggles mute.
+    this.hud = new Hud(this, KINDS, {
+      onScare: () => this.doScare(),
+      onRelease: () => this.doRelease(),
+      onMute: () => {
+        if (!this.pauseState.paused) gameAudio.toggleMute();
+      },
+    });
+    this.buildPauseUi();
 
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.onClick({ x: p.worldX, y: p.worldY }));
+    this.events.once("shutdown", () => {
+      this.pauseUi = null;
+    });
     if (this.computer) this.startComputerMode();
     const bound = bindKeys(this.input.keyboard, Phaser.Input.Keyboard.KeyCodes, {
       onScare: () => this.doScare(),
       onPossess: () => this.doPossess(),
       onRelease: () => this.doRelease(),
       onMute: () => gameAudio.toggleMute(),
+      onPause: () => this.togglePause(),
     });
     this.keys = bound.keys as typeof this.keys;
     this.events.once("shutdown", () => {
@@ -149,6 +198,7 @@ export class MansionScene extends Phaser.Scene {
   }
 
   private onClick(p: Point): void {
+    if (this.pauseState.paused) return;
     const r = resolveClick(this.ghost, p);
     if (r.scare) return this.doScare();
     if (r.driftTarget !== undefined) this.driftTarget = r.driftTarget;
@@ -160,12 +210,12 @@ export class MansionScene extends Phaser.Scene {
   private startComputerMode(): void {
     const c = COMPUTER;
     const title = this.add.text(0, 0, c.badgeText, { fontFamily: FONT.family, fontSize: c.badgeFontPx, color: c.badgeColor, stroke: "#000000", strokeThickness: 3 }).setOrigin(0.5, 0);
-    const sub = this.add.text(0, title.height + 2, c.badgeSubtext, { fontFamily: FONT.family, fontSize: c.badgeSubFontPx, color: c.badgeSubColor, stroke: "#000000", strokeThickness: 2 }).setOrigin(0.5, 0);
+    const sub = this.add.text(0, title.height + c.badgeSubGap, c.badgeSubtext, { fontFamily: FONT.family, fontSize: c.badgeSubFontPx, color: c.badgeSubColor, stroke: "#000000", strokeThickness: 2 }).setOrigin(0.5, 0);
     const w = Math.max(title.width, sub.width) + c.badgePadX * 2;
-    const h = title.height + sub.height + 2 + c.badgePadY * 2;
+    const h = title.height + sub.height + c.badgeSubGap + c.badgePadY * 2;
     const box = this.add.graphics();
-    box.fillStyle(c.badgeFill, c.badgeFillAlpha).fillRoundedRect(-w / 2, -c.badgePadY, w, h, 8);
-    box.lineStyle(2, c.badgeBorder, 0.9).strokeRoundedRect(-w / 2, -c.badgePadY, w, h, 8);
+    box.fillStyle(c.badgeFill, c.badgeFillAlpha).fillRoundedRect(-w / 2, -c.badgePadY, w, h, c.badgeRadius);
+    box.lineStyle(c.badgeLineWidth, c.badgeBorder, c.badgeLineAlpha).strokeRoundedRect(-w / 2, -c.badgePadY, w, h, c.badgeRadius);
     this.badge = this.add.container(c.badgeX, c.badgeY, [box, title, sub]).setDepth(c.badgeDepth);
     const press = (time: number, repeat?: boolean) => {
       if (this.computer && shouldHandOver({ time, repeat }, this.computerStartedAt)) this.handOverToUser();
@@ -174,9 +224,12 @@ export class MansionScene extends Phaser.Scene {
     const onPointer = (p: Phaser.Input.Pointer) => press(p.event?.timeStamp ?? performance.now());
     this.input.keyboard?.on("keydown", onKey);
     this.input.on("pointerdown", onPointer);
+    // HUD buttons stop Phaser's pointerdown, so also watch the canvas itself: a click on Scare, Release or Mute is a user press too.
+    const stopCanvas = onCanvasPress(this.game.canvas, (t) => press(t));
     this.events.once("shutdown", () => {
       this.input.keyboard?.off("keydown", onKey);
       this.input.off("pointerdown", onPointer);
+      stopCanvas();
     });
   }
 
@@ -211,6 +264,7 @@ export class MansionScene extends Phaser.Scene {
   }
 
   private doScare(): void {
+    if (this.pauseState.paused) return;
     const g = this.ghost;
     if (g.possessed) {
       const obj = SCARE_OBJECTS.find((o) => o.id === g.possessed)!;
@@ -219,7 +273,10 @@ export class MansionScene extends Phaser.Scene {
     }
     const out = scare(this.ghost, this.actors, this.now);
     if (!out.fired) return;
+    this.scares++;
     this.ghost = out.ghost;
+    const at = OBJECT_POSITIONS[this.ghost.possessed!];
+    spawnBurst(this.wisps, at.x, at.y);
     this.actors = [...out.actors];
     // Light (camera flash), animation (shake/rattle + ghost flare) and sound fire together.
     const id = this.ghost.possessed!;
@@ -230,6 +287,7 @@ export class MansionScene extends Phaser.Scene {
   }
 
   private doPossess(): void {
+    if (this.pauseState.paused) return;
     const id = possessableObject(this.ghost);
     if (id) {
       const msg = insufficientMessage(this.ghost.ectoplasm, GHOST.possessCost);
@@ -239,13 +297,96 @@ export class MansionScene extends Phaser.Scene {
   }
 
   private doRelease(): void {
+    if (this.pauseState.paused) return;
     this.ghost = release(this.ghost);
+  }
+
+  private togglePause(): void {
+    const was = this.pauseState.paused;
+    this.pauseState = togglePause(this.pauseState, { ended: this.ended });
+    this.applyPause(was);
+  }
+
+  private resume(): void {
+    const was = this.pauseState.paused;
+    this.pauseState = resumePause(this.pauseState);
+    this.applyPause(was);
+  }
+
+  private applyPause(was: boolean): void {
+    const now = this.pauseState.paused;
+    if (now === was) return;
+    gameAudio.setPaused(now);
+    this.pauseUi?.items.forEach((o) => (o as Phaser.GameObjects.GameObject & { setVisible(v: boolean): unknown }).setVisible(now));
+    this.pauseUi?.button.setEnabled(now);
+    // Stop any in-flight flash or shake so nothing keeps animating (or fires late) behind the overlay.
+    if (now) this.cameras.main.resetFX();
+  }
+
+  private buildPauseUi(): void {
+    const cx = CANVAS.width / 2;
+    const d = PAUSE.depth;
+    const dim = this.add.graphics().setDepth(d).fillStyle(PAUSE.dimColor, PAUSE.dimAlpha).fillRect(0, 0, CANVAS.width, CANVAS.height);
+    const title = this.add
+      .text(cx, PAUSE.titleY, PAUSE.title, { fontFamily: FONT.family, fontSize: PAUSE.titleFontPx, color: COLORS.text, stroke: "#000000", strokeThickness: 5 })
+      .setOrigin(0.5)
+      .setDepth(d);
+    const hint = this.add.text(cx, PAUSE.hintY, PAUSE.hint, { fontFamily: FONT.family, fontSize: FONT.medium, color: COLORS.text, stroke: "#000000", strokeThickness: 3 }).setOrigin(0.5).setDepth(d);
+    const button = createButton(this, pauseButtonRect(cx), PAUSE.resumeLabel, { fontPx: "20px", radius: 8, depth: d + 1, onActivate: () => this.resume() });
+    const items = [dim, title, hint];
+    items.forEach((o) => o.setVisible(false));
+    button.setEnabled(false);
+    this.pauseUi = { items, button };
+  }
+
+  private hudView() {
+    const states = this.actors.map((a) => agentState(a.agent));
+    return {
+      agents: this.actors.map((a) => a.agent),
+      ectoFlash: ectoFlashFor(this.notice, this.now, POLISH.ectoFlashSeconds),
+      now: this.now,
+      ectoplasm: this.ghost.ectoplasm,
+      timeLeft: this.timer.timeLeft,
+      muted: gameAudio.muted,
+      fled: countGone(states),
+      dawnWarning: inDawnWarning(this.timer.timeLeft),
+    };
+  }
+
+  /** Banner queue: dawn warning once, then flee and panic banners from state changes. */
+  private updateBanners(): void {
+    const w = stepDawnWarning(this.dawnWarning, this.timer.timeLeft);
+    this.dawnWarning = w.state;
+    if (w.fire) this.banners = enqueueBanner(this.banners, "dawn60", PROGRESS.dawnWarnText);
+    this.banners = tickBanners(this.banners, this.now);
+    const b = currentBanner(this.banners);
+    const bg = this.bannerG;
+    bg.clear();
+    const alpha = b ? bannerAlpha(b, this.now) : 0;
+    this.bannerText.setVisible(alpha > 0);
+    if (!b || alpha <= 0) return;
+    this.bannerText.setText(b.text).setAlpha(alpha);
+    const w2 = this.bannerText.width + PROGRESS.bannerPadX * 2;
+    const h2 = this.bannerText.height + PROGRESS.bannerPadY * 2;
+    const x = CANVAS.width / 2 - w2 / 2;
+    const y = PROGRESS.bannerY - h2 / 2;
+    bg.fillStyle(PROGRESS.bannerFill, PROGRESS.bannerFillAlpha * alpha).fillRoundedRect(x, y, w2, h2, PROGRESS.bannerRadius);
+    bg.lineStyle(2, PROGRESS.bannerBorder, alpha).strokeRoundedRect(x, y, w2, h2, PROGRESS.bannerRadius);
   }
 
   update(_time: number, delta: number): void {
     if (this.ended) return;
+    if (this.pauseState.paused) {
+      // Nothing advances while paused: no clock, bot, world or animation time. Only the HUD repaints (mute label).
+      this.hud.update(this.hudView());
+      return;
+    }
     const dt = Math.min(delta / 1000, SIZES.maxFrameSeconds);
     this.now += dt;
+    this.frameMs = smoothFrameMs(this.frameMs, delta);
+    this.wisps.limit = budgetLimit(this.frameMs);
+    updateWisps(this.wisps, dt);
+    updateMotes(this.motes, dt);
     this.timer.tick(dt);
     if (this.computer) this.runComputer();
 
@@ -270,15 +411,17 @@ export class MansionScene extends Phaser.Scene {
 
     this.updateAudio(dt);
     this.updateOverlays();
+    this.updateBanners();
     this.draw();
-    this.hud.update({ agents: this.actors.map((a) => a.agent), ectoFlash: ectoFlashFor(this.notice, this.now, POLISH.ectoFlashSeconds), now: this.now, ectoplasm: this.ghost.ectoplasm, timeLeft: this.timer.timeLeft, muted: gameAudio.muted });
+    this.hud.update(this.hudView());
 
     const outcome = nightOutcome(this.actors.map((a) => a.agent.core), this.timer);
     if (outcome !== "ongoing") {
       this.ended = true;
       gameAudio.stopHum();
       gameAudio.sting(outcome);
-      this.scene.start("End", { outcome });
+      const fled = countGone(this.actors.map((a) => agentState(a.agent)));
+      this.scene.start("End", { outcome, stats: { secondsUsed: nightSecondsUsed(this.timer.timeLeft), fled, total: KINDS.length, scares: this.scares } });
     }
   }
 
@@ -298,7 +441,7 @@ export class MansionScene extends Phaser.Scene {
       if (glowing.has(o.id)) g.lineStyle(SIZES.roomLineWidth, COLORS.objectGlow).strokeCircle(p.x, p.y, SIZES.glowRadius);
       drawObjectArt(g, o.id, p.x + off.x, p.y + off.y, prog, flicker, this.ghost.possessed === o.id);
     }
-    for (const gl of this.glows) gl.img.setAlpha(gl.base * candleFlicker(this.now + gl.phase));
+    for (const gl of this.glows) gl.img.setAlpha(gl.base * candleFlicker(this.now * gl.rate + gl.phase));
 
     // Ghost: bright when possessing, revealed by a flash or flaring; faint wisp while drifting so the player can steer.
     const shown = this.ghost.possessed !== null || ghostRevealed(this.actors, this.now) || flare > 0;
@@ -329,8 +472,55 @@ export class MansionScene extends Phaser.Scene {
     }
     this.layoutLabels(pills, bodies);
 
-    this.drawFog();
-    this.drawVignette();
+    this.drawMotes();
+    this.drawWisps();
+    // Fog drifts by alpha only; its bands and the vignette are baked once in buildAtmosphere().
+    this.fogImg.setAlpha(0.75 + 0.25 * Math.sin(this.now * FX.fogDriftHz * Math.PI * 2));
+  }
+
+  /** Draws into a throwaway Graphics and bakes it to a texture once per game. Never called per frame. */
+  private bake(key: string, draw: (g: Phaser.GameObjects.Graphics) => void): void {
+    if (this.textures.exists(key)) return;
+    const g = this.add.graphics();
+    draw(g);
+    g.generateTexture(key, MANSION.width, MANSION.height);
+    g.destroy();
+  }
+
+  /** Edge fog and vignette, baked to textures once. Fog drifts by alpha only. Depth sits under labels and the HUD strip. */
+  private buildAtmosphere(): void {
+    const bands = (g: Phaser.GameObjects.Graphics, color: number, alpha: number, steps: number, band: number) => {
+      g.fillStyle(color, alpha / steps);
+      for (let i = 1; i <= steps; i++) {
+        const w = (band * i) / steps;
+        g.fillRect(0, 0, w, MANSION.height);
+        g.fillRect(MANSION.width - w, 0, w, MANSION.height);
+        g.fillRect(w, 0, MANSION.width - 2 * w, w);
+        g.fillRect(w, MANSION.height - w, MANSION.width - 2 * w, w);
+      }
+    };
+    this.bake("mansion-fog", (g) => bands(g, FX_COLORS.fog, FX.fogAlpha, FX.fogSteps, FX.fogBand));
+    this.bake("mansion-vignette", (g) => bands(g, POLISH_COLORS.vignette, POLISH.vignetteAlpha, POLISH.vignetteSteps, POLISH.vignetteBand));
+    this.fogImg = this.add.image(0, 0, "mansion-fog").setOrigin(0, 0).setDepth(0.6);
+    this.add.image(0, 0, "mansion-vignette").setOrigin(0, 0).setDepth(0.7);
+  }
+
+  /** Ectoplasm wisps: update the pool, adapt its cap to frame cost, draw live ones into the shared Graphics. */
+  private drawWisps(): void {
+    const g = this.g;
+    for (const w of this.wisps.wisps) {
+      if (!w.active || w.y < 0 || w.y > MANSION.height) continue;
+      const f = wispFade(w);
+      g.fillStyle(WISPS.color, WISPS.alpha * f * 0.5).fillCircle(w.x, w.y, WISPS.radius * 2);
+      g.fillStyle(WISPS.coreColor, WISPS.alpha * f).fillCircle(w.x, w.y, WISPS.radius * (0.6 + 0.4 * f));
+    }
+  }
+
+  private drawMotes(): void {
+    const g = this.g;
+    for (const m of this.motes) {
+      g.fillStyle(MOTES.color, MOTES.alpha * moteTwinkle(m, this.now)).fillRect(m.x - MOTES.radius, m.y - MOTES.radius, MOTES.radius * 2, MOTES.radius * 2);
+    }
   }
 
   /** Places investigator pills clear of each other and hides object labels that collide or are possessed. */
@@ -379,19 +569,6 @@ export class MansionScene extends Phaser.Scene {
     g.fillStyle(POLISH_COLORS.ghostEye, alpha).fillCircle(x - POLISH.ghostEyeGap / 2 - 1, top + w / 2, POLISH.ghostEyeRadius).fillCircle(x + POLISH.ghostEyeGap / 2 + 1, top + w / 2, POLISH.ghostEyeRadius);
   }
 
-  /** Dark edges, drawn after fog. */
-  private drawVignette(): void {
-    const g = this.g;
-    g.fillStyle(POLISH_COLORS.vignette, POLISH.vignetteAlpha / POLISH.vignetteSteps);
-    for (let i = 1; i <= POLISH.vignetteSteps; i++) {
-      const w = (POLISH.vignetteBand * i) / POLISH.vignetteSteps;
-      g.fillRect(0, 0, w, MANSION.height);
-      g.fillRect(MANSION.width - w, 0, w, MANSION.height);
-      g.fillRect(w, 0, MANSION.width - 2 * w, w);
-      g.fillRect(w, MANSION.height - w, MANSION.width - 2 * w, w);
-    }
-  }
-
   /** Failure notice above the ghost and investigator barks on state changes. */
   private updateOverlays(): void {
     const n = this.notice;
@@ -407,6 +584,9 @@ export class MansionScene extends Phaser.Scene {
       const prev = this.lastState.get(kind);
       this.lastState.set(kind, st);
       if (prev !== undefined) {
+        const gone = countGone(this.actors.map((x) => agentState(x.agent)));
+        const banner = bannerForTransition(kind, prev, st, gone, KINDS.length);
+        if (banner) this.banners = enqueueBanner(this.banners, banner.key, banner.text);
         const line = barkFor(kind, prev as typeof st, st);
         if (line) this.barks.set(kind, { text: line, born: this.now });
       }
@@ -488,20 +668,6 @@ export class MansionScene extends Phaser.Scene {
     for (let i = 1; i <= n; i++) {
       const t = (i * FX.pathDotGap) / d;
       this.g.fillStyle(FX_COLORS.path, FX.pathAlpha).fillCircle(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, FX.pathDotRadius);
-    }
-  }
-
-  /** Fog at the edges of the mansion, drifting slowly. */
-  private drawFog(): void {
-    const g = this.g;
-    const drift = 0.75 + 0.25 * Math.sin(this.now * FX.fogDriftHz * Math.PI * 2);
-    g.fillStyle(FX_COLORS.fog, (FX.fogAlpha / FX.fogSteps) * drift);
-    for (let i = 1; i <= FX.fogSteps; i++) {
-      const w = (FX.fogBand * i) / FX.fogSteps;
-      g.fillRect(0, 0, w, MANSION.height);
-      g.fillRect(MANSION.width - w, 0, w, MANSION.height);
-      g.fillRect(w, 0, MANSION.width - 2 * w, w);
-      g.fillRect(w, MANSION.height - w, MANSION.width - 2 * w, w);
     }
   }
 

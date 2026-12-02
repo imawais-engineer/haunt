@@ -85,6 +85,87 @@ export const HUD = {
   buttonHeight: 32,
   buttonGap: 12,
   muteButtonWidth: 90,
+  /** Buttons sit above the bars row so the large clock below them cannot overlap. */
+  rowButtons: 34,
+  rowClock: 68,
+  clockFontPx: "22px",
+  clockWidth: 130,
+  clockHeight: 30,
+  fledFontPx: "16px",
+  fledWidth: 112,
+  fledHeight: 22,
+  fledRow: 72,
+  fledGap: 16,
+  buttonFontPx: "12px",
+} as const;
+
+/** Rough text metrics for the pure layout checks (Georgia is wide; stay conservative). */
+export const LAYOUT = {
+  charWidth: 0.55,
+  lineHeight: 1.3,
+  labelPad: 6,
+} as const;
+
+/** Night progress feel: warning time, banners, clock colours. Seconds unless noted. */
+export const PROGRESS = {
+  dawnWarnSeconds: 60,
+  dawnWarnText: "Dawn in 60s",
+  clockWarnColor: "#ffb347",
+  clockColor: "#ffffff",
+  clockStrokeWidth: 4,
+  bannerSeconds: 2.2,
+  bannerFadeSeconds: 0.3,
+  bannerMaxQueue: 4,
+  bannerY: 70,
+  bannerFontPx: "22px",
+  bannerPadX: 18,
+  bannerPadY: 8,
+  bannerRadius: 14,
+  bannerFill: 0x0b0a12,
+  bannerFillAlpha: 0.88,
+  bannerBorder: 0xffd479,
+  bannerText: "#ffffff",
+  bannerDepth: 30,
+} as const;
+
+/** Pause overlay. */
+export const PAUSE = {
+  depth: 40,
+  dimAlpha: 0.6,
+  dimColor: 0x000000,
+  titleFontPx: "48px",
+  titleY: 270,
+  buttonY: 350,
+  buttonWidth: 170,
+  buttonHeight: 40,
+  hintY: 420,
+  hint: "P or Esc to resume",
+  title: "PAUSED",
+  resumeLabel: "Resume",
+} as const;
+
+/** End screen extras: stats line, restart button, prompt pill, motif. */
+export const END = {
+  statsY: 262,
+  statsFontPx: "20px",
+  buttonY: 340,
+  buttonWidth: 190,
+  buttonHeight: 44,
+  buttonLabel: "Haunt again",
+  buttonFontPx: "20px",
+  pillFill: 0x0b0a12,
+  pillFillAlpha: 1,
+  pillText: "#ffffff",
+  pillPadX: 16,
+  pillPadY: 8,
+  pillRadius: 12,
+  pillBorder: 0x8a7aa0,
+  motifGhostX: 150,
+  motifGhostY: 560,
+  motifGhostScale: 4,
+  motifGhostAlpha: 0.14,
+  motifCandleX: 810,
+  motifCandleBaseY: 600,
 } as const;
 
 export const SCREEN = {
@@ -354,14 +435,57 @@ export const DRESSING = {
   glowTexture: 128,
   glowKey: "glow-pool",
   roomGlowScale: 4.2,
-  roomGlowAlpha: 0.2,
-  objectGlowScale: 2.2,
-  objectGlowAlpha: 0.22,
+  roomGlowAlpha: 0.27,
+  objectGlowScale: 2.4,
+  objectGlowAlpha: 0.32,
+  /** Warm bright core baked into the glow texture (fraction of radius, alpha). */
+  glowCoreRadius: 0.2,
+  glowCoreAlpha: 0.9,
+  /** Per-light flicker speed range so lights do not pulse together. */
+  glowRateMin: 0.8,
+  glowRateMax: 1.3,
+  /** Darkness baked over the static floors so the glow pools read. */
+  ambientAlpha: 0.2,
+  /** Soft layered shadows under furniture and scare objects (drawn once). */
+  shadowLayers: 3,
+  shadowAlpha: 0.14,
+  shadowObjectWidth: 46,
+  shadowObjectHeight: 14,
+  shadowObjectDrop: 16,
   possessHaloRadius: 40,
   possessHaloAlpha: 0.35,
   crystalCount: 7,
   doorWidth: 30,
   doorHeight: 44,
+} as const;
+
+/** Ectoplasm wisps on scares. Pool is fixed; budget halves it when frames run slow. Seconds and px/s. */
+export const WISPS = {
+  pool: 24,
+  burst: 12,
+  life: 1.1,
+  spread: 16,
+  riseSpeed: 42,
+  driftSpeed: 18,
+  curlHz: 1.4,
+  curlSpeed: 22,
+  radius: 3.6,
+  alpha: 0.6,
+  color: 0xbff7e6,
+  coreColor: 0xffffff,
+  /** Average frame time (ms) above which the pool limit halves. */
+  budgetMs: 40,
+  budgetSmoothing: 0.05,
+} as const;
+
+/** Slow dust motes catching the light. Drawn in the same Graphics pass as the actors. */
+export const MOTES = {
+  count: 30,
+  speed: 5,
+  radius: 1.3,
+  alpha: 0.2,
+  color: 0xf2e2b8,
+  twinkleHz: 0.25,
 } as const;
 
 export const DRESS_COLORS = {
@@ -492,21 +616,25 @@ export const COMPUTER = {
   badgePadX: 14,
   badgePadY: 6,
   badgeDepth: 20,
+  badgeSubGap: 2,
+  badgeRadius: 8,
+  badgeLineWidth: 2,
+  badgeLineAlpha: 0.9,
 } as const;
 
 /** Title screen buttons. Hit rectangles are shared by drawing and click handling. */
 export const TITLE_BUTTONS = {
   y: 392,
-  width: 210,
-  height: 44,
-  gap: 28,
+  width: 150,
+  height: 34,
+  gap: 20,
   playLabel: "Play",
   demoLabel: "Computer Demo",
   fill: 0x3a3150,
   fillDefault: 0x4b3f6b,
   border: 0x9d8fb0,
   borderDefault: 0xb8f2ff,
-  fontPx: "20px",
-  radius: 8,
+  fontPx: "16px",
+  radius: 7,
   hint: "Enter to play. C for a computer demo.",
 } as const;
