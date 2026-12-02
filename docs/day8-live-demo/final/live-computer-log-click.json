@@ -1,0 +1,65 @@
+{
+  "errors": [],
+  "failed": [],
+  "bad": [],
+  "shots": [
+    {
+      "n": "1-title-click",
+      "t": 3
+    },
+    {
+      "n": "2-demo-badge-click",
+      "t": 8
+    },
+    {
+      "n": "click-t030",
+      "t": 31
+    },
+    {
+      "n": "click-t062",
+      "t": 62
+    },
+    {
+      "n": "click-t093",
+      "t": 94
+    },
+    {
+      "n": "click-t125",
+      "t": 126
+    },
+    {
+      "n": "click-t157",
+      "t": 157
+    },
+    {
+      "n": "click-t189",
+      "t": 189
+    },
+    {
+      "n": "click-t221",
+      "t": 221
+    },
+    {
+      "n": "click-t251",
+      "t": 251
+    },
+    {
+      "n": "click-t281",
+      "t": 281
+    },
+    {
+      "n": "click-t311",
+      "t": 311
+    },
+    {
+      "n": "click-t341",
+      "t": 341
+    },
+    {
+      "n": "end-screen-click",
+      "t": 347
+    }
+  ],
+  "end": null,
+  "elapsed": 347
+}

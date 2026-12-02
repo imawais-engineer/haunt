@@ -1,0 +1,108 @@
+{
+ "mode": "win",
+ "url": "https://imawais-engineer.github.io/haunt/",
+ "events": [
+  {
+   "wall": 1,
+   "msg": "page loaded",
+   "status": 200
+  },
+  {
+   "wall": 0,
+   "msg": "title rendered",
+   "canvas": {
+    "x": 121,
+    "y": 0,
+    "w": 1037.828125,
+    "h": 800
+   }
+  },
+  {
+   "wall": 4,
+   "msg": "clicked title",
+   "diff": 32.3
+  },
+  {
+   "wall": 157,
+   "msg": "mid-night screenshot"
+  },
+  {
+   "wall": 304,
+   "msg": "end screen",
+   "detected": true,
+   "endSeenAtSeconds": 298,
+   "earlyEnd": false,
+   "diffFromNightStart": 38.4
+  },
+  {
+   "wall": 310,
+   "msg": "restart attempted",
+   "diffFromEnd": 36.6,
+   "hudDiffFromNight": 0
+  }
+ ],
+ "signatures": [
+  {
+   "at": 31,
+   "hudDiff": 0
+  },
+  {
+   "at": 65,
+   "hudDiff": 0
+  },
+  {
+   "at": 95,
+   "hudDiff": 0
+  },
+  {
+   "at": 125,
+   "hudDiff": 0
+  },
+  {
+   "at": 155,
+   "hudDiff": 0
+  },
+  {
+   "at": 186,
+   "hudDiff": 0
+  },
+  {
+   "at": 216,
+   "hudDiff": 0
+  },
+  {
+   "at": 246,
+   "hudDiff": 0
+  },
+  {
+   "at": 279,
+   "hudDiff": 0
+  }
+ ],
+ "errors": [],
+ "warnings": [
+  "[.WebGL-0x29c4003b0200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x29c4003b0200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x29c4003b0200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x29c4003b0200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "failedRequests": [],
+ "badResponses": [],
+ "screenshots": [
+  "win-1-title.png",
+  "win-2-mid-night.png",
+  "win-4-end.png",
+  "win-5-restart.png"
+ ],
+ "browser": "159.0.8154.6",
+ "result": {
+  "titleRendered": true,
+  "startChangedScreen": true,
+  "endScreenDetected": true,
+  "endSeenAtSeconds": 298,
+  "restartChangedScreen": true,
+  "restartHudBack": true,
+  "wallSeconds": 310,
+  "clean": true
+ }
+}

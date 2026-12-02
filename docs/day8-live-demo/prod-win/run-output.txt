@@ -1,0 +1,11 @@
+
+> haunt@0.1.0 playtest:prod
+> node scripts/playtest-prod.mjs win https://imawais-engineer.github.io/haunt/
+
+[win] 1s page loaded {"status":200}
+[win] 1s title rendered {"canvas":{"x":121,"y":0,"w":1037.828125,"h":800}}
+[win] 4s clicked title {"diff":32.8}
+[win] 158s mid-night screenshot 
+[win] 304s end screen {"detected":true,"endSeenAtSeconds":298,"earlyEnd":false,"diffFromNightStart":36.9}
+[win] 310s restart attempted {"diffFromEnd":37.1,"hudDiffFromNight":0}
+[win] result {"titleRendered":true,"startChangedScreen":true,"endScreenDetected":true,"endSeenAtSeconds":298,"restartChangedScreen":true,"restartHudBack":true,"wallSeconds":310,"clean":true}
