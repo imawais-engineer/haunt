@@ -67,3 +67,18 @@ export function bindRestart(input: InputLike, start: () => void): () => void {
   for (const ev of keyEvents) input.keyboard?.once(ev, restart);
   return restart;
 }
+
+interface PointerTarget {
+  addEventListener(type: "pointerdown", fn: (e: { timeStamp: number }) => void, options: { capture: boolean }): void;
+  removeEventListener(type: "pointerdown", fn: (e: { timeStamp: number }) => void, options: { capture: boolean }): void;
+}
+
+/**
+ * Listens for raw presses on the game canvas in the capture phase. HUD buttons stop propagation of
+ * Phaser's own pointerdown, so a scene-level listener never sees clicks on them. Returns a remover.
+ */
+export function onCanvasPress(target: PointerTarget, press: (timeStamp: number) => void): () => void {
+  const fn = (e: { timeStamp: number }) => press(e.timeStamp);
+  target.addEventListener("pointerdown", fn, { capture: true });
+  return () => target.removeEventListener("pointerdown", fn, { capture: true });
+}

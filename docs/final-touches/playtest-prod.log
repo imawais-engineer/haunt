@@ -1,0 +1,7 @@
+[win] 0s page loaded {"status":200}
+[win] 0s title rendered {"canvas":{"x":121,"y":0,"w":1037.828125,"h":800}}
+[win] 4s clicked title {"diff":30.5}
+[win] 157s mid-night screenshot 
+[win] 303s end screen {"detected":true,"endSeenAtSeconds":297,"earlyEnd":false,"diffFromNightStart":36.2}
+[win] 309s restart attempted {"diffFromEnd":37,"hudDiffFromNight":0}
+[win] result {"titleRendered":true,"startChangedScreen":true,"endScreenDetected":true,"endSeenAtSeconds":297,"restartChangedScreen":true,"restartHudBack":true,"wallSeconds":309,"clean":true}

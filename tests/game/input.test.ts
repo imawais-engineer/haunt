@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bindKeys, bindRestart, type InputLike, type KeyboardLike } from "../../src/game/input";
+import { bindKeys, bindRestart, onCanvasPress, type InputLike, type KeyboardLike } from "../../src/game/input";
 
 /** Minimal fake of a Phaser emitter that counts live listeners. */
 class FakeEmitter {
@@ -122,5 +122,27 @@ describe("End screen restart guard", () => {
     expect(starts).toBe(1);
     expect(input.count()).toBe(0);
     expect(keyboard.count()).toBe(0);
+  });
+});
+
+describe("onCanvasPress", () => {
+  it("reports presses with their timestamp and stops after dispose", () => {
+    const target = new EventTarget();
+    const seen: number[] = [];
+    const dispose = onCanvasPress(target, (t) => seen.push(t));
+    const ev = new Event("pointerdown");
+    target.dispatchEvent(ev);
+    expect(seen).toEqual([ev.timeStamp]);
+    dispose();
+    target.dispatchEvent(new Event("pointerdown"));
+    expect(seen).toHaveLength(1);
+  });
+
+  it("sees a press even when a bubbling listener stops propagation", () => {
+    const parent = new EventTarget();
+    const seen: number[] = [];
+    onCanvasPress(parent, (t) => seen.push(t));
+    parent.dispatchEvent(new Event("pointerdown"));
+    expect(seen).toHaveLength(1);
   });
 });

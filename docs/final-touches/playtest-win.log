@@ -1,0 +1,36 @@
+[win] title shown 
+[win] night started via click 
+[win] input smoke test {"before":{"x":600,"y":200},"afterKey":{"x":614.6651999999999,"y":200},"afterMouse":{"x":594.4947990746055,"y":191.21621229145154},"wasdMoved":true,"mouseMoved":true}
+[win] t-290s ecto=34 skeptic:82:investigate medium:70:rattled photographer:81:investigate go chandelier
+[win] t-280s ecto=10 skeptic:64:rattled medium:56:rattled photographer:70:investigate release (regen)
+[win] t-270s ecto=13 skeptic:64:rattled medium:50:rattled photographer:70:investigate release (regen)
+[win] t-260s ecto=16 skeptic:64:rattled medium:44:rattled photographer:65:rattled release (regen)
+[win] t-250s ecto=1 skeptic:64:rattled medium:32:panicked photographer:60:rattled release (regen)
+[win] t-240s ecto=3 skeptic:64:rattled medium:32:panicked photographer:57:rattled release (regen)
+[win] t-230s ecto=6 skeptic:64:rattled medium:32:panicked photographer:55:rattled release (regen)
+[win] t-220s ecto=9 skeptic:64:rattled medium:32:panicked photographer:52:rattled release (regen)
+[win] t-210s ecto=11 skeptic:64:rattled medium:32:panicked photographer:50:rattled release (regen)
+[win] t-200s ecto=14 skeptic:64:rattled medium:32:panicked photographer:47:rattled release (regen)
+[win] t-190s ecto=10 skeptic:64:rattled medium:32:panicked photographer:45:rattled go painting
+[win] t-180s ecto=2 skeptic:64:rattled medium:32:panicked photographer:39:rattled release (regen)
+[win] t-170s ecto=4 skeptic:64:rattled medium:32:panicked photographer:37:rattled release (regen)
+[win] t-160s ecto=7 skeptic:64:rattled medium:32:panicked photographer:34:panicked release (regen)
+[win] t-150s ecto=28 skeptic:64:rattled medium:32:panicked photographer:34:panicked go chandelier
+[win] mid-night shot {"timeLeft":149.99013999999778}
+[win] t-140s ecto=19 skeptic:44:rattled medium:23:panicked photographer:30:panicked release (regen)
+[win] t-130s ecto=12 skeptic:24:panicked medium:13:panicked photographer:25:panicked release (regen)
+[win] t-120s ecto=4 skeptic:15:panicked medium:4:panicked photographer:20:panicked release (regen)
+[win] t-110s ecto=24 skeptic:15:panicked medium:4:panicked photographer:20:panicked release (regen)
+[win] t-100s ecto=17 skeptic:5:panicked medium:0:gone photographer:15:panicked release (regen)
+[win] t-90s ecto=9 skeptic:0:gone medium:0:gone photographer:11:panicked release (regen)
+[win] t-80s ecto=2 skeptic:0:gone medium:0:gone photographer:6:panicked release (regen)
+[win] t-70s ecto=22 skeptic:0:gone medium:0:gone photographer:6:panicked release (regen)
+[win] t-60s ecto=14 skeptic:0:gone medium:0:gone photographer:1:panicked release (regen)
+[win] end screen {"outcome":"win","lastTimeLeftSeen":54.5,"lastSample":{"timeLeft":60,"wall":269,"ecto":14,"possessed":null,"actors":["skeptic:0:gone","medium:0:gone","photographer:1:panicked"]},"wallSeconds":277}
+[win] second night started {"timeLeft":297.7550099999995,"actors":["skeptic:100:investigate","medium:100:investigate","photographer:100:investigate"],"ecto":100}
+[win] errors: [
+  'warning: [.WebGL-0x17f4003af400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  'warning: [.WebGL-0x17f4003af400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  'warning: [.WebGL-0x17f4003af400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  'warning: [.WebGL-0x17f4003af400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]

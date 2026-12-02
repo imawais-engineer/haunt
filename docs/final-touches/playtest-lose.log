@@ -1,0 +1,42 @@
+[lose] title shown 
+[lose] night started via click 
+[lose] t-290s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-280s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-270s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-260s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-250s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-240s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-230s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-220s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-210s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-200s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-190s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-180s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-170s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-160s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-150s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] mid-night shot {"timeLeft":149.828399999998}
+[lose] t-140s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-130s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-120s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-110s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-100s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-90s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-80s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-70s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-60s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-50s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-40s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-30s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-20s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-10s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] t-0s ecto=100 skeptic:100:investigate medium:100:investigate photographer:100:investigate 
+[lose] end screen {"outcome":"lose","lastTimeLeftSeen":0.2,"lastSample":{"timeLeft":0,"wall":329,"ecto":100,"possessed":null,"actors":["skeptic:100:investigate","medium:100:investigate","photographer:100:investigate"]},"wallSeconds":331}
+[lose] second night started {"timeLeft":297.6468100000001,"actors":["skeptic:100:investigate","medium:100:investigate","photographer:100:investigate"],"ecto":100}
+[lose] errors: [
+  'warning: [.WebGL-0x21ec0037d600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  'warning: [.WebGL-0x21ec0037d600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  'warning: [.WebGL-0x21ec0037d600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels',
+  'warning: [.WebGL-0x21ec0037d600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)'
+]
+EXIT 0

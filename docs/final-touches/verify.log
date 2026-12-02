@@ -1,0 +1,75 @@
+PASS 1280x720: Play button starts user mode {"computer":false,"badge":false,"now":0.1999199999999999,"timeLeft":299.80008000000004,"paused":false,"muted":false,"possessed":null,"ecto":100,"scares":0}
+PASS 1280x720: Computer Demo button starts the demo {"computer":true,"badge":true,"now":0.14987333333333314,"timeLeft":299.8501266666667,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS 1280x720: HUD Mute button toggles mute {"before":false,"after":true}
+PASS 1280x720: HUD Scare button scares {"possessed":"chandelier","scares":[0,1]}
+PASS 1280x720: HUD Release button releases {"possessed":null}
+PASS 1280x720: P pauses 
+PASS 1280x720: Resume button resumes {"paused":false}
+PASS 1280x720: Haunt again button restarts in user mode {"computer":false,"badge":false,"now":0.13665999999999948,"timeLeft":299.86334,"paused":false,"muted":false,"possessed":null,"ecto":100,"scares":0}
+PASS 1920x1080: Play button starts user mode {"computer":false,"badge":false,"now":0.19993333333333338,"timeLeft":299.80006666666674,"paused":false,"muted":false,"possessed":null,"ecto":100,"scares":0}
+PASS 1920x1080: Computer Demo button starts the demo {"computer":true,"badge":true,"now":0.1166266666666667,"timeLeft":299.88337333333334,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS 1920x1080: HUD Mute button toggles mute {"before":false,"after":true}
+PASS 1920x1080: HUD Scare button scares {"possessed":"chandelier","scares":[0,1]}
+PASS 1920x1080: HUD Release button releases {"possessed":null}
+PASS 1920x1080: P pauses 
+PASS 1920x1080: Resume button resumes {"paused":false}
+PASS 1920x1080: Haunt again button restarts in user mode {"computer":false,"badge":false,"now":0.08998999999999978,"timeLeft":299.91001,"paused":false,"muted":false,"possessed":null,"ecto":100,"scares":0}
+PASS 700x1000: Play button starts user mode {"computer":false,"badge":false,"now":0.21651333333333309,"timeLeft":299.7834866666667,"paused":false,"muted":false,"possessed":null,"ecto":100,"scares":0}
+PASS 700x1000: Computer Demo button starts the demo {"computer":true,"badge":true,"now":0.19986000000000004,"timeLeft":299.80014000000006,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS 700x1000: HUD Mute button toggles mute {"before":false,"after":true}
+PASS 700x1000: HUD Scare button scares {"possessed":"chandelier","scares":[0,1]}
+PASS 700x1000: HUD Release button releases {"possessed":null}
+PASS 700x1000: P pauses 
+PASS 700x1000: Resume button resumes {"paused":false}
+PASS 700x1000: Haunt again button restarts in user mode {"computer":false,"badge":false,"now":0.16499000000000014,"timeLeft":299.83501000000007,"paused":false,"muted":false,"possessed":null,"ecto":100,"scares":0}
+PASS Ctrl+C on the title does not start the demo {"on":["Title"]}
+PASS Alt+C on the title does not start the demo {"on":["Title"]}
+PASS M key mutes in user mode {"before":false,"after":true}
+PASS M key unmutes 
+PASS Esc pauses and the night clock stops {"s":{"computer":false,"badge":false,"now":0.7649466666666663,"timeLeft":299.2350533333336,"paused":true,"muted":false,"possessed":null,"ecto":100,"scares":0},"s2":{"computer":false,"badge":false,"now":0.7649466666666663,"timeLeft":299.2350533333336,"paused":true,"muted":false,"possessed":null,"ecto":100,"scares":0}}
+PASS M key still toggles mute while paused 
+PASS HUD Mute button is ignored while paused 
+PASS Esc resumes and the clock runs again {"a":298.54173333333364,"b":297.5334433333335}
+PASS HUD Mute button toggles after resume 
+PASS demo running (C) before p {"computer":true,"badge":true,"now":0.7831933333333323,"timeLeft":299.2168066666672,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS p during the demo hands over, removes the badge and pauses {"s":{"computer":false,"badge":false,"now":0.7998599999999989,"timeLeft":299.20014000000054,"paused":true,"muted":false,"possessed":"chandelier","ecto":94,"scares":0},"s2":{"computer":false,"badge":false,"now":0.7998599999999989,"timeLeft":299.20014000000054,"paused":true,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}}
+PASS p again resumes as a user night and the bot stays off {"computer":false,"badge":false,"now":2.2914333333333325,"timeLeft":297.7085666666672,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS demo running (C) before Escape {"computer":true,"badge":true,"now":0.716606666666666,"timeLeft":299.28339333333383,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS Escape during the demo hands over, removes the badge and pauses {"s":{"computer":false,"badge":false,"now":0.7332733333333326,"timeLeft":299.2667266666672,"paused":true,"muted":false,"possessed":"chandelier","ecto":94,"scares":0},"s2":{"computer":false,"badge":false,"now":0.7332733333333326,"timeLeft":299.2667266666672,"paused":true,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}}
+PASS Escape again resumes as a user night and the bot stays off {"computer":false,"badge":false,"now":1.584969999999998,"timeLeft":298.4150300000007,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS M key during the demo toggles mute (and, as any key, hands over) {"s":{"computer":true,"badge":true,"now":0.6832266666666658,"timeLeft":299.3167733333338,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0},"s2":{"computer":false,"badge":false,"now":0.8665599999999984,"timeLeft":299.13344000000063,"paused":false,"muted":true,"possessed":"chandelier","ecto":94,"scares":0}}
+PASS HUD Mute button during the demo toggles mute (and hands over as a click) {"s":{"computer":true,"badge":true,"now":0.7832333333333323,"timeLeft":299.21676666666724,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0},"s2":{"computer":false,"badge":false,"now":0.9498999999999984,"timeLeft":299.0501000000007,"paused":false,"muted":true,"possessed":"chandelier","ecto":94,"scares":0}}
+PASS C starts the demo and the starting press does not hand over {"computer":true,"badge":true,"now":0.5332466666666664,"timeLeft":299.46675333333366,"paused":false,"muted":false,"possessed":"chandelier","ecto":94,"scares":0}
+PASS no page errors or console errors {"errors":[]}
+{
+ "1280x720": {
+  "canvas": "934x720",
+  "play": true,
+  "demo": true,
+  "mute": true,
+  "scare": true,
+  "release": true,
+  "resume": true,
+  "again": true
+ },
+ "1920x1080": {
+  "canvas": "1401x1080",
+  "play": true,
+  "demo": true,
+  "mute": true,
+  "scare": true,
+  "release": true,
+  "resume": true,
+  "again": true
+ },
+ "700x1000": {
+  "canvas": "700x540",
+  "play": true,
+  "demo": true,
+  "mute": true,
+  "scare": true,
+  "release": true,
+  "resume": true,
+  "again": true
+ }
+}

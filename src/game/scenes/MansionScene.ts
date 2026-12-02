@@ -25,7 +25,7 @@ import { pauseButtonRect } from "../layout";
 import { initialPause, togglePause, resumePause, type PauseState } from "../pause";
 import { bannerAlpha, bannerForTransition, countGone, currentBanner, emptyBanners, enqueueBanner, initialDawnWarning, inDawnWarning, nightSecondsUsed, stepDawnWarning, tickBanners, type BannerQueue, type DawnWarningState } from "../progress";
 import { gameAudio } from "../audio";
-import { bindKeys } from "../input";
+import { bindKeys, onCanvasPress } from "../input";
 import { resolveClick } from "../clicks";
 import { decide, initialMemory, shouldHandOver, type ComputerCommand, type ComputerMemory, type ComputerView } from "../computer";
 import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, ghostTrailFade, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateGhostTrail, updateTrail, walkBob, type TrailMark } from "../effects";
@@ -224,9 +224,12 @@ export class MansionScene extends Phaser.Scene {
     const onPointer = (p: Phaser.Input.Pointer) => press(p.event?.timeStamp ?? performance.now());
     this.input.keyboard?.on("keydown", onKey);
     this.input.on("pointerdown", onPointer);
+    // HUD buttons stop Phaser's pointerdown, so also watch the canvas itself: a click on Scare, Release or Mute is a user press too.
+    const stopCanvas = onCanvasPress(this.game.canvas, (t) => press(t));
     this.events.once("shutdown", () => {
       this.input.keyboard?.off("keydown", onKey);
       this.input.off("pointerdown", onPointer);
+      stopCanvas();
     });
   }
 
