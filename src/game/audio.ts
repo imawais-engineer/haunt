@@ -139,15 +139,25 @@ export class GameAudio {
     o.stop(t + dur + 0.02);
   }
 
+  private noiseBuf: AudioBuffer | null = null;
+
+  /** One shared white-noise buffer, filled once. Sources play a slice of it, so scares allocate no sample data. */
+  private noiseBuffer(ctx: AudioContext, dur: number): AudioBuffer {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * Math.max(dur, AUDIO.noiseSeconds)));
+    if (!this.noiseBuf || this.noiseBuf.length < len || this.noiseBuf.sampleRate !== ctx.sampleRate) {
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBuf = buf;
+    }
+    return this.noiseBuf;
+  }
+
   private noise(start: number, dur: number, gain: number, filterFreq: number): void {
     const ctx = this.ctx;
     if (!ctx || !this.master) return;
-    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this.noiseBuffer(ctx, dur);
     const f = ctx.createBiquadFilter();
     f.type = "bandpass";
     f.frequency.value = filterFreq;
@@ -156,7 +166,7 @@ export class GameAudio {
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(this.master);
-    src.start(t);
+    src.start(t, 0, dur);
   }
 
   /** One stinger per scare object. */

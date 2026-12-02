@@ -31,10 +31,12 @@ import { decide, initialMemory, shouldHandOver, type ComputerCommand, type Compu
 import { advanceStride, barkFor, candleFlicker, ectoFlashFor, ghostBob, ghostTrailFade, headingGaveUp, insufficientMessage, noticeFade, scareBlockedMessage, effectProgress, clampPoint, facingFor, flareEnvelope, keyDirection, shakeOffset, trailFade, updateGhostTrail, updateTrail, walkBob, type TrailMark } from "../effects";
 import { drawStaticDressing, ensureGlowTexture } from "./dressingArt";
 import { drawObjectArt } from "./objectArt";
+import { createWispPool, spawnBurst, updateWisps, wispFade, budgetLimit, smoothFrameMs, unit } from "../wisps";
+import { createMotes, updateMotes, moteTwinkle } from "../motes";
 import { pillWord } from "../pillWords";
 import { roomGlowPoints } from "../dressing";
 import { clampRect, pillRect, resolveLabels, type Rect } from "../labels";
-import { CANVAS, ACTOR_LOOK, COMPUTER, COLORS, FIGURE, PAUSE, PROGRESS, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
+import { CANVAS, ACTOR_LOOK, COMPUTER, COLORS, FIGURE, PAUSE, PROGRESS, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, MOTES, WISPS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
 
 const KINDS: readonly InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
@@ -51,7 +53,11 @@ export class MansionScene extends Phaser.Scene {
   private actorLabels = new Map<InvestigatorKind, Phaser.GameObjects.Text>();
   private objectLabels = new Map<ObjectId, Phaser.GameObjects.Text>();
   private labelG!: Phaser.GameObjects.Graphics;
-  private glows: { img: Phaser.GameObjects.Image; base: number; phase: number }[] = [];
+  private glows: { img: Phaser.GameObjects.Image; base: number; phase: number; rate: number }[] = [];
+  private fogImg!: Phaser.GameObjects.Image;
+  private wisps = createWispPool();
+  private motes = createMotes();
+  private frameMs = 16;
   private ghostTrail: TrailMark[] = [];
   private ended = false;
   private keys: Record<"left" | "right" | "up" | "down" | "a" | "d" | "w" | "s", Phaser.Input.Keyboard.Key> | null = null;
@@ -122,14 +128,20 @@ export class MansionScene extends Phaser.Scene {
     });
 
     // Static dressing is drawn once into its own Graphics under everything else.
-    drawStaticDressing(this.add.graphics().setDepth(-10));
+    // Baked once into a texture (a Graphics would be re-triangulated every frame). Cached across scene restarts.
+    this.bake("mansion-static", (g) => drawStaticDressing(g));
+    this.add.image(0, 0, "mansion-static").setOrigin(0, 0).setDepth(-10);
     this.g = this.add.graphics();
+    this.wisps = createWispPool();
+    this.motes = createMotes();
+    this.frameMs = 16;
+    this.buildAtmosphere();
     ensureGlowTexture(this);
     this.glows = [];
     const addGlow = (x: number, y: number, scale: number, alpha: number, phase: number) => {
       const img = this.add.image(x, y, DRESSING.glowKey).setTint(DRESS_COLORS.candleGlow).setBlendMode(Phaser.BlendModes.ADD).setDepth(0.5);
       img.setDisplaySize(DRESSING.glowTexture * scale, DRESSING.glowTexture * scale);
-      this.glows.push({ img, base: alpha, phase });
+      this.glows.push({ img, base: alpha, phase, rate: DRESSING.glowRateMin + unit(phase * 7.3 + x) * (DRESSING.glowRateMax - DRESSING.glowRateMin) });
     };
     roomGlowPoints().forEach((p, i) => addGlow(p.x, p.y, DRESSING.roomGlowScale, DRESSING.roomGlowAlpha, i * 1.7));
     SCARE_OBJECTS.forEach((o, i) => addGlow(OBJECT_POSITIONS[o.id].x, OBJECT_POSITIONS[o.id].y, DRESSING.objectGlowScale, DRESSING.objectGlowAlpha, i * 0.9 + 0.5));
@@ -260,6 +272,8 @@ export class MansionScene extends Phaser.Scene {
     if (!out.fired) return;
     this.scares++;
     this.ghost = out.ghost;
+    const at = OBJECT_POSITIONS[this.ghost.possessed!];
+    spawnBurst(this.wisps, at.x, at.y);
     this.actors = [...out.actors];
     // Light (camera flash), animation (shake/rattle + ghost flare) and sound fire together.
     const id = this.ghost.possessed!;
@@ -366,6 +380,10 @@ export class MansionScene extends Phaser.Scene {
     }
     const dt = Math.min(delta / 1000, SIZES.maxFrameSeconds);
     this.now += dt;
+    this.frameMs = smoothFrameMs(this.frameMs, delta);
+    this.wisps.limit = budgetLimit(this.frameMs);
+    updateWisps(this.wisps, dt);
+    updateMotes(this.motes, dt);
     this.timer.tick(dt);
     if (this.computer) this.runComputer();
 
@@ -420,7 +438,7 @@ export class MansionScene extends Phaser.Scene {
       if (glowing.has(o.id)) g.lineStyle(SIZES.roomLineWidth, COLORS.objectGlow).strokeCircle(p.x, p.y, SIZES.glowRadius);
       drawObjectArt(g, o.id, p.x + off.x, p.y + off.y, prog, flicker, this.ghost.possessed === o.id);
     }
-    for (const gl of this.glows) gl.img.setAlpha(gl.base * candleFlicker(this.now + gl.phase));
+    for (const gl of this.glows) gl.img.setAlpha(gl.base * candleFlicker(this.now * gl.rate + gl.phase));
 
     // Ghost: bright when possessing, revealed by a flash or flaring; faint wisp while drifting so the player can steer.
     const shown = this.ghost.possessed !== null || ghostRevealed(this.actors, this.now) || flare > 0;
@@ -451,8 +469,55 @@ export class MansionScene extends Phaser.Scene {
     }
     this.layoutLabels(pills, bodies);
 
-    this.drawFog();
-    this.drawVignette();
+    this.drawMotes();
+    this.drawWisps();
+    // Fog drifts by alpha only; its bands and the vignette are baked once in buildAtmosphere().
+    this.fogImg.setAlpha(0.75 + 0.25 * Math.sin(this.now * FX.fogDriftHz * Math.PI * 2));
+  }
+
+  /** Draws into a throwaway Graphics and bakes it to a texture once per game. Never called per frame. */
+  private bake(key: string, draw: (g: Phaser.GameObjects.Graphics) => void): void {
+    if (this.textures.exists(key)) return;
+    const g = this.add.graphics();
+    draw(g);
+    g.generateTexture(key, MANSION.width, MANSION.height);
+    g.destroy();
+  }
+
+  /** Edge fog and vignette, baked to textures once. Fog drifts by alpha only. Depth sits under labels and the HUD strip. */
+  private buildAtmosphere(): void {
+    const bands = (g: Phaser.GameObjects.Graphics, color: number, alpha: number, steps: number, band: number) => {
+      g.fillStyle(color, alpha / steps);
+      for (let i = 1; i <= steps; i++) {
+        const w = (band * i) / steps;
+        g.fillRect(0, 0, w, MANSION.height);
+        g.fillRect(MANSION.width - w, 0, w, MANSION.height);
+        g.fillRect(w, 0, MANSION.width - 2 * w, w);
+        g.fillRect(w, MANSION.height - w, MANSION.width - 2 * w, w);
+      }
+    };
+    this.bake("mansion-fog", (g) => bands(g, FX_COLORS.fog, FX.fogAlpha, FX.fogSteps, FX.fogBand));
+    this.bake("mansion-vignette", (g) => bands(g, POLISH_COLORS.vignette, POLISH.vignetteAlpha, POLISH.vignetteSteps, POLISH.vignetteBand));
+    this.fogImg = this.add.image(0, 0, "mansion-fog").setOrigin(0, 0).setDepth(0.6);
+    this.add.image(0, 0, "mansion-vignette").setOrigin(0, 0).setDepth(0.7);
+  }
+
+  /** Ectoplasm wisps: update the pool, adapt its cap to frame cost, draw live ones into the shared Graphics. */
+  private drawWisps(): void {
+    const g = this.g;
+    for (const w of this.wisps.wisps) {
+      if (!w.active || w.y < 0 || w.y > MANSION.height) continue;
+      const f = wispFade(w);
+      g.fillStyle(WISPS.color, WISPS.alpha * f * 0.5).fillCircle(w.x, w.y, WISPS.radius * 2);
+      g.fillStyle(WISPS.coreColor, WISPS.alpha * f).fillCircle(w.x, w.y, WISPS.radius * (0.6 + 0.4 * f));
+    }
+  }
+
+  private drawMotes(): void {
+    const g = this.g;
+    for (const m of this.motes) {
+      g.fillStyle(MOTES.color, MOTES.alpha * moteTwinkle(m, this.now)).fillRect(m.x - MOTES.radius, m.y - MOTES.radius, MOTES.radius * 2, MOTES.radius * 2);
+    }
   }
 
   /** Places investigator pills clear of each other and hides object labels that collide or are possessed. */
@@ -499,19 +564,6 @@ export class MansionScene extends Phaser.Scene {
     const r = w / (n * 2);
     for (let i = 0; i < n; i++) g.fillCircle(x - w / 2 + r + i * r * 2, y + h / 2 - r, r);
     g.fillStyle(POLISH_COLORS.ghostEye, alpha).fillCircle(x - POLISH.ghostEyeGap / 2 - 1, top + w / 2, POLISH.ghostEyeRadius).fillCircle(x + POLISH.ghostEyeGap / 2 + 1, top + w / 2, POLISH.ghostEyeRadius);
-  }
-
-  /** Dark edges, drawn after fog. */
-  private drawVignette(): void {
-    const g = this.g;
-    g.fillStyle(POLISH_COLORS.vignette, POLISH.vignetteAlpha / POLISH.vignetteSteps);
-    for (let i = 1; i <= POLISH.vignetteSteps; i++) {
-      const w = (POLISH.vignetteBand * i) / POLISH.vignetteSteps;
-      g.fillRect(0, 0, w, MANSION.height);
-      g.fillRect(MANSION.width - w, 0, w, MANSION.height);
-      g.fillRect(w, 0, MANSION.width - 2 * w, w);
-      g.fillRect(w, MANSION.height - w, MANSION.width - 2 * w, w);
-    }
   }
 
   /** Failure notice above the ghost and investigator barks on state changes. */
@@ -613,20 +665,6 @@ export class MansionScene extends Phaser.Scene {
     for (let i = 1; i <= n; i++) {
       const t = (i * FX.pathDotGap) / d;
       this.g.fillStyle(FX_COLORS.path, FX.pathAlpha).fillCircle(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, FX.pathDotRadius);
-    }
-  }
-
-  /** Fog at the edges of the mansion, drifting slowly. */
-  private drawFog(): void {
-    const g = this.g;
-    const drift = 0.75 + 0.25 * Math.sin(this.now * FX.fogDriftHz * Math.PI * 2);
-    g.fillStyle(FX_COLORS.fog, (FX.fogAlpha / FX.fogSteps) * drift);
-    for (let i = 1; i <= FX.fogSteps; i++) {
-      const w = (FX.fogBand * i) / FX.fogSteps;
-      g.fillRect(0, 0, w, MANSION.height);
-      g.fillRect(MANSION.width - w, 0, w, MANSION.height);
-      g.fillRect(w, 0, MANSION.width - 2 * w, w);
-      g.fillRect(w, MANSION.height - w, MANSION.width - 2 * w, w);
     }
   }
 

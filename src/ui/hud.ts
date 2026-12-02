@@ -10,6 +10,12 @@ import { fledText } from "../game/progress";
 import { createButton } from "./button";
 import { MANSION, SANITY } from "../core/balance";
 
+/** Blends two 0xRRGGBB colours numerically, with no Color objects allocated. */
+export function lerpColor(a: number, b: number, t: number): number {
+  const ch = (shift: number) => Math.round(((a >> shift) & 0xff) * (1 - t) + ((b >> shift) & 0xff) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
 export interface HudView {
   readonly agents: readonly Agent[];
   readonly ectoplasm: number;
@@ -43,6 +49,8 @@ export class Hud {
   private readonly muteLabel: Phaser.GameObjects.Text;
   private readonly tickCaption: Phaser.GameObjects.Text;
   private readonly lowLabel: Phaser.GameObjects.Text;
+  private warnShown = false;
+  private lowShown = false;
   private readonly barValues = new Map<string, Phaser.GameObjects.Text>();
 
   private readonly total: number;
@@ -81,17 +89,16 @@ export class Hud {
 
     // Dawn sky strip: night blends to dawn, sun marker travels left to right.
     const p = dawnProgress(view.timeLeft);
-    const c = Phaser.Display.Color.Interpolate.ColorWithColor(
-      Phaser.Display.Color.ValueToColor(COLORS.skyNight),
-      Phaser.Display.Color.ValueToColor(COLORS.skyDawn),
-      1,
-      p,
-    );
+    const c = lerpColor(COLORS.skyNight, COLORS.skyDawn, p);
     const skyW = CANVAS.width - HUD.pad * 2;
-    g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b)).fillRect(HUD.pad, TOP + HUD.rowSky, skyW, HUD.skyHeight);
+    g.fillStyle(c).fillRect(HUD.pad, TOP + HUD.rowSky, skyW, HUD.skyHeight);
     g.fillStyle(COLORS.sun).fillCircle(HUD.pad + skyW * p, TOP + HUD.rowSky + HUD.skyHeight / 2, HUD.sunRadius);
     this.muteLabel.setText(view.muted ? "Unmute (M)" : "Mute (M)");
-    this.clock.setText(`Dawn ${formatClock(view.timeLeft)}`).setColor(view.dawnWarning ? PROGRESS.clockWarnColor : PROGRESS.clockColor);
+    this.clock.setText(`Dawn ${formatClock(view.timeLeft)}`);
+    if (view.dawnWarning !== this.warnShown) {
+      this.warnShown = view.dawnWarning;
+      this.clock.setColor(view.dawnWarning ? PROGRESS.clockWarnColor : PROGRESS.clockColor);
+    }
     this.fledLabel.setText(fledText(view.fled, this.total));
 
     view.agents.forEach((agent, i) => {
@@ -120,7 +127,11 @@ export class Hud {
     this.lowLabel.setVisible(low).setAlpha(0.5 + 0.5 * pulse);
     this.numberPill(ectoX + HUD.barWidth / 2);
     this.barValues.get("ecto")?.setText(`${Math.floor(view.ectoplasm)} / ${ECTOPLASM.max}`);
-    this.ectoLabel.setText(ectoplasmLabel(view.ectoplasm, GHOST.possessCost)).setColor(low ? HUD_STYLE.lowText : COLORS.text);
+    this.ectoLabel.setText(ectoplasmLabel(view.ectoplasm, GHOST.possessCost));
+    if (low !== this.lowShown) {
+      this.lowShown = low;
+      this.ectoLabel.setColor(low ? HUD_STYLE.lowText : COLORS.text);
+    }
   }
 
   /** Dark pill behind a bar number so it reads on any bar colour. */

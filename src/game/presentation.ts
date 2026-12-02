@@ -435,14 +435,57 @@ export const DRESSING = {
   glowTexture: 128,
   glowKey: "glow-pool",
   roomGlowScale: 4.2,
-  roomGlowAlpha: 0.2,
-  objectGlowScale: 2.2,
-  objectGlowAlpha: 0.22,
+  roomGlowAlpha: 0.27,
+  objectGlowScale: 2.4,
+  objectGlowAlpha: 0.32,
+  /** Warm bright core baked into the glow texture (fraction of radius, alpha). */
+  glowCoreRadius: 0.2,
+  glowCoreAlpha: 0.9,
+  /** Per-light flicker speed range so lights do not pulse together. */
+  glowRateMin: 0.8,
+  glowRateMax: 1.3,
+  /** Darkness baked over the static floors so the glow pools read. */
+  ambientAlpha: 0.2,
+  /** Soft layered shadows under furniture and scare objects (drawn once). */
+  shadowLayers: 3,
+  shadowAlpha: 0.14,
+  shadowObjectWidth: 46,
+  shadowObjectHeight: 14,
+  shadowObjectDrop: 16,
   possessHaloRadius: 40,
   possessHaloAlpha: 0.35,
   crystalCount: 7,
   doorWidth: 30,
   doorHeight: 44,
+} as const;
+
+/** Ectoplasm wisps on scares. Pool is fixed; budget halves it when frames run slow. Seconds and px/s. */
+export const WISPS = {
+  pool: 24,
+  burst: 12,
+  life: 1.1,
+  spread: 16,
+  riseSpeed: 42,
+  driftSpeed: 18,
+  curlHz: 1.4,
+  curlSpeed: 22,
+  radius: 3.6,
+  alpha: 0.6,
+  color: 0xbff7e6,
+  coreColor: 0xffffff,
+  /** Average frame time (ms) above which the pool limit halves. */
+  budgetMs: 40,
+  budgetSmoothing: 0.05,
+} as const;
+
+/** Slow dust motes catching the light. Drawn in the same Graphics pass as the actors. */
+export const MOTES = {
+  count: 30,
+  speed: 5,
+  radius: 1.3,
+  alpha: 0.2,
+  color: 0xf2e2b8,
+  twinkleHz: 0.25,
 } as const;
 
 export const DRESS_COLORS = {

@@ -1,6 +1,6 @@
 import Phaser from "phaser";
-import { MANSION, type RoomId } from "../../core/balance";
-import { furnitureOf, plankRows, type Box } from "../dressing";
+import { MANSION, OBJECT_POSITIONS, SCARE_OBJECTS, type RoomId } from "../../core/balance";
+import { FURNITURE, furnitureOf, plankRows, type Box } from "../dressing";
 import { computeDoorways, porchRect, type Doorway } from "../doorways";
 import { COLORS, DOORWAY, DOORWAY_COLORS, DRESSING, DRESS_COLORS, SIZES, WALLPAPER } from "../presentation";
 
@@ -18,6 +18,7 @@ export function drawStaticDressing(g: G): void {
     else drawPlanks(g, r, id === "dining");
     drawWalls(g, r);
   }
+  drawShadows(g);
   drawBed(g, furnitureOf("bed").box);
   drawDesk(g, furnitureOf("desk").box);
   drawBookshelf(g, furnitureOf("bookshelf").box);
@@ -28,6 +29,28 @@ export function drawStaticDressing(g: G): void {
   const hall = MANSION.rooms.entrance;
   drawDoorway(g, { a: "entrance", b: "entrance", axis: "h", x: MANSION.door.x, y: hall.y + hall.height, length: DOORWAY.porchWidth });
   drawDoor(g);
+  // Ambient darkness baked into the static layer so the glow pools read, at no per-frame cost.
+  g.fillStyle(0x000000, DRESSING.ambientAlpha).fillRect(0, 0, MANSION.width, MANSION.height);
+}
+
+/** Layered soft ellipses under each piece of furniture and each scare object. Once, no per-frame cost. */
+function drawShadows(g: G): void {
+  const n = DRESSING.shadowLayers;
+  const layer = (cx: number, cy: number, w: number, h: number) => {
+    for (let i = 0; i < n; i++) {
+      const k = 1 - i / (n + 1);
+      g.fillStyle(0x000000, DRESSING.shadowAlpha).fillEllipse(cx, cy, w * k, h * k);
+    }
+  };
+  for (const f of FURNITURE) {
+    if (f.kind === "rug") continue;
+    const b = f.box;
+    layer(b.x + b.w / 2 + 3, b.y + b.h + 2, b.w * 1.15, 18);
+  }
+  for (const o of SCARE_OBJECTS) {
+    const p = OBJECT_POSITIONS[o.id];
+    layer(p.x, p.y + DRESSING.shadowObjectDrop, DRESSING.shadowObjectWidth, DRESSING.shadowObjectHeight);
+  }
 }
 
 type Rc = { x: number; y: number; width: number; height: number };
@@ -215,5 +238,13 @@ export function ensureGlowTexture(scene: Phaser.Scene): void {
   grad.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, n, n);
+  // Second, tighter core layer so each light has a hot centre inside its wide pool.
+  const core = ctx.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, (n / 2) * DRESSING.glowCoreRadius * 2);
+  core.addColorStop(0, `rgba(255,255,255,${DRESSING.glowCoreAlpha})`);
+  core.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, n, n);
+  ctx.globalCompositeOperation = "source-over";
   tex.refresh();
 }
