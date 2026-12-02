@@ -15,7 +15,7 @@ export const SIDE_PANEL = {
   buttonHeight: 36,
   pauseY: 24,
   takeOverY: 72,
-  /** End sits at the bottom of the column, far from Release (which is in the HUD strip), so it is hard to hit by accident. */
+  /** End sits at the bottom of the column (y 584-620), 54 logical px above Release (y 674-706 in the HUD strip), with no confirm step. */
   endY: 584,
   fontPx: "14px",
   pauseLabel: "Pause (P)",
