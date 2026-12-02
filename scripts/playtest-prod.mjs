@@ -17,24 +17,48 @@
 //
 // Output: docs/day7-playtest/<mode>-*.png and <mode>-log.json. Exit 0 on success.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-// Mirrors src/core/balance.ts (NIGHT.durationSeconds, OBJECT_POSITIONS). Keep in sync by hand.
-const NIGHT_SECONDS = 300;
-const OBJECTS = [
-  { x: 600, y: 240 }, // chandelier
-  { x: 200, y: 260 }, // piano
-  { x: 480, y: 80 }, // mirror
-  { x: 280, y: 460 }, // painting
-];
+// Layout and balance numbers are read from the game source so a layout change cannot silently
+// break the click coordinates. Fails loudly if a pattern is not found.
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const readSrc = (rel) => readFileSync(join(root, rel), "utf8");
+/** Number of `key: <n>` inside the `export const <name> = { ... }` block of a source file. */
+function constNum(rel, name, key) {
+  const block = readSrc(rel).match(new RegExp(`export const ${name}\\s*=\\s*\\{([\\s\\S]*?)\\n\\}`));
+  const m = block?.[1].match(new RegExp(`(?:^|[\\s,{])${key}\\s*:\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,}\\n]`));
+  if (!m) throw new Error(`playtest-prod: cannot find ${name}.${key} in ${rel}; update the parser in scripts/playtest-prod.mjs`);
+  return Number(m[1]);
+}
+const PRES = "src/game/presentation.ts";
+const BAL = "src/core/balance.ts";
+// CANVAS in presentation.ts is `{ width: MANSION.width + SIDE_PANEL.width, height: MANSION.height + HUD_HEIGHT }`.
+// Check that shape still holds, then evaluate it from the parsed parts.
+if (!/export const CANVAS\s*=\s*\{\s*width:\s*MANSION\.width\s*\+\s*SIDE_PANEL\.width,\s*height:\s*MANSION\.height\s*\+\s*HUD_HEIGHT\s*\}/.test(readSrc(PRES)))
+  throw new Error(`playtest-prod: the CANVAS definition in ${PRES} changed shape; update the parser in scripts/playtest-prod.mjs`);
+const hudHeight = readSrc(PRES).match(/export const HUD_HEIGHT\s*=\s*(\d+)/);
+if (!hudHeight) throw new Error(`playtest-prod: cannot find HUD_HEIGHT in ${PRES}`);
+const MANSION_W = constNum(BAL, "MANSION", "width");
+const MANSION_H = constNum(BAL, "MANSION", "height");
+const CANVAS = { width: MANSION_W + constNum(PRES, "SIDE_PANEL", "width"), height: MANSION_H + Number(hudHeight[1]) };
+const NIGHT_SECONDS = constNum(BAL, "NIGHT", "durationSeconds");
+const objBlock = readSrc(BAL).match(/export const OBJECT_POSITIONS\s*=\s*\{([\s\S]*?)\n\}/);
+const OBJECTS = [...(objBlock?.[1] ?? "").matchAll(/(\w+)\s*:\s*\{\s*x:\s*(-?\d+)\s*,\s*y:\s*(-?\d+)\s*\}/g)].map((m) => ({ x: Number(m[2]), y: Number(m[3]) }));
+if (OBJECTS.length === 0) throw new Error(`playtest-prod: cannot find OBJECT_POSITIONS in ${BAL}`);
+// HUD button strip (Mute, Scare, Release), right-aligned in the HUD row: see hudButtonRects() in src/game/layout.ts.
+const hud = (k) => constNum(PRES, "HUD", k);
+const HUD_STRIP = (() => {
+  const w = 2 * hud("buttonWidth") + hud("muteButtonWidth") + 2 * hud("buttonGap");
+  const x1 = CANVAS.width - hud("pad");
+  return { x0: x1 - w, x1, y0: MANSION_H + hud("rowButtons"), y1: MANSION_H + hud("rowButtons") + hud("buttonHeight") };
+})();
 
 const mode = process.argv[2] ?? "win";
 if (!["win", "lose"].includes(mode)) throw new Error("usage: node scripts/playtest-prod.mjs [win|lose] [url]");
 const url = process.argv[3] ?? "http://localhost:4173/haunt/";
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "docs", "day7-playtest");
 mkdirSync(outDir, { recursive: true });
 
@@ -91,10 +115,10 @@ async function canvasRect() {
     return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null;
   });
 }
-/** Click a point in the 960x740 game space with the real mouse. */
+/** Click a point in the game space (CANVAS, parsed from src/game/presentation.ts) with the real mouse. */
 async function clickGame(p) {
   const r = await canvasRect();
-  await page.mouse.click(r.x + (p.x / 960) * r.w, r.y + (p.y / 740) * r.h);
+  await page.mouse.click(r.x + (p.x / CANVAS.width) * r.w, r.y + (p.y / CANVAS.height) * r.h);
 }
 
 const resp = await page.goto(url, { waitUntil: "load" });
@@ -105,7 +129,7 @@ t0 = Date.now();
 const titleSig = await signature();
 await shot("1-title");
 const canvas = await canvasRect();
-note("title rendered", { canvas });
+note("title rendered", { canvas, gameCanvas: CANVAS, nightSeconds: NIGHT_SECONDS, objects: OBJECTS.length });
 
 await page.mouse.click(640, 400);
 await sleep(3000);
@@ -115,16 +139,15 @@ note("clicked title", { diff: round1(startDiff) });
 const nightStart = Date.now();
 
 const nightMs = NIGHT_SECONDS * 1000;
-// End-screen detection: the HUD button strip (Mute / Scare / Release, game-space
-// x 630-950, y 676-712) is static during the night and absent on the End screen.
+// End-screen detection: the HUD button strip (Mute / Scare / Release, HUD_STRIP above) is static during the night and absent on the End screen.
 // Scare flashes and camera shake are brief, so two consecutive large changes in that
 // strip mean "End screen is up". Input stops there, because the End screen restarts
 // on any click, Enter, R or Esc.
 const END_DIFF = 12;
 const hudClip = (() => {
-  const g = (x, y) => ({ x: canvas.x + (x / 960) * canvas.w, y: canvas.y + (y / 740) * canvas.h });
-  const a = g(630, 676);
-  const b = g(950, 712);
+  const g = (x, y) => ({ x: canvas.x + (x / CANVAS.width) * canvas.w, y: canvas.y + (y / CANVAS.height) * canvas.h });
+  const a = g(HUD_STRIP.x0, HUD_STRIP.y0);
+  const b = g(HUD_STRIP.x1, HUD_STRIP.y1);
   return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
 })();
 const hudNight = await signature(hudClip);

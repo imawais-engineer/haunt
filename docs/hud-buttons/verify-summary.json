@@ -1,0 +1,1251 @@
+{
+ "audit": {
+  "1280x720": {
+   "canvas": "1062x720",
+   "play": true,
+   "demo": true,
+   "mute": true,
+   "scare": true,
+   "release": true,
+   "resume": true,
+   "again": true
+  },
+  "1600x900": {
+   "canvas": "1328x900",
+   "play": true,
+   "demo": true,
+   "mute": true,
+   "scare": true,
+   "release": true,
+   "resume": true,
+   "again": true
+  },
+  "1920x1080": {
+   "canvas": "1594x1080",
+   "play": true,
+   "demo": true,
+   "mute": true,
+   "scare": true,
+   "release": true,
+   "resume": true,
+   "again": true
+  },
+  "700x1000": {
+   "canvas": "700x474",
+   "play": true,
+   "demo": true,
+   "mute": true,
+   "scare": true,
+   "release": true,
+   "resume": true,
+   "again": true
+  }
+ },
+ "checks": [
+  {
+   "name": "1280x720: Play button starts user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.1665999999999999,
+   "timeLeft": 299.8334,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1280x720: Computer Demo button starts the demo",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.18325333333333324,
+   "timeLeft": 299.81674666666663,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1280x720 demo: 6 buttons (mute, scare, release, pause, takeOver, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "1280x720",
+   "minButtonHeightPx": 31,
+   "scale": 0.97
+  },
+  {
+   "name": "1280x720: Take over button hands control to the user (no pause, badge gone)",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.5332533333333331,
+   "timeLeft": 299.46674666666695,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1280x720: Take over button is gone after hand-over; Pause and End stay",
+   "ok": true,
+   "takeOverVisible": false,
+   "pauseVisible": true
+  },
+  {
+   "name": "1280x720: HUD Mute button toggles mute",
+   "ok": true,
+   "before": false,
+   "after": true
+  },
+  {
+   "name": "1280x720: HUD Scare button scares",
+   "ok": true,
+   "possessed": "chandelier",
+   "scares": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "1280x720: HUD Release button releases",
+   "ok": true,
+   "possessed": null
+  },
+  {
+   "name": "1280x720: P pauses",
+   "ok": true
+  },
+  {
+   "name": "1280x720: Resume button resumes",
+   "ok": true,
+   "paused": false
+  },
+  {
+   "name": "1280x720 user: 5 buttons (mute, scare, release, pause, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "1280x720",
+   "minButtonHeightPx": 31,
+   "scale": 0.97
+  },
+  {
+   "name": "1280x720: Haunt again button restarts in user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.18832000000000007,
+   "timeLeft": 299.81168,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1600x900: Play button starts user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.11666666666666664,
+   "timeLeft": 299.88333333333344,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1600x900: Computer Demo button starts the demo",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.1332466666666668,
+   "timeLeft": 299.86675333333324,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1600x900 demo: 6 buttons (mute, scare, release, pause, takeOver, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "1600x900",
+   "minButtonHeightPx": 39,
+   "scale": 1.22
+  },
+  {
+   "name": "1600x900: Take over button hands control to the user (no pause, badge gone)",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.5165733333333333,
+   "timeLeft": 299.4834266666669,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1600x900: Take over button is gone after hand-over; Pause and End stay",
+   "ok": true,
+   "takeOverVisible": false,
+   "pauseVisible": true
+  },
+  {
+   "name": "1600x900: HUD Mute button toggles mute",
+   "ok": true,
+   "before": false,
+   "after": true
+  },
+  {
+   "name": "1600x900: HUD Scare button scares",
+   "ok": true,
+   "possessed": "chandelier",
+   "scares": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "1600x900: HUD Release button releases",
+   "ok": true,
+   "possessed": null
+  },
+  {
+   "name": "1600x900: P pauses",
+   "ok": true
+  },
+  {
+   "name": "1600x900: Resume button resumes",
+   "ok": true,
+   "paused": false
+  },
+  {
+   "name": "1600x900 user: 5 buttons (mute, scare, release, pause, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "1600x900",
+   "minButtonHeightPx": 39,
+   "scale": 1.22
+  },
+  {
+   "name": "1600x900: Haunt again button restarts in user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.2199800000000003,
+   "timeLeft": 299.78002000000004,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080: Play button starts user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.13332666666666665,
+   "timeLeft": 299.86667333333344,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080: Computer Demo button starts the demo",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.1332066666666667,
+   "timeLeft": 299.86679333333336,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080 demo: 6 buttons (mute, scare, release, pause, takeOver, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "1920x1080",
+   "minButtonHeightPx": 47,
+   "scale": 1.46
+  },
+  {
+   "name": "1920x1080: Take over button hands control to the user (no pause, badge gone)",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.33320666666666665,
+   "timeLeft": 299.66679333333354,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080: Take over button is gone after hand-over; Pause and End stay",
+   "ok": true,
+   "takeOverVisible": false,
+   "pauseVisible": true
+  },
+  {
+   "name": "1920x1080: HUD Mute button toggles mute",
+   "ok": true,
+   "before": false,
+   "after": true
+  },
+  {
+   "name": "1920x1080: HUD Scare button scares",
+   "ok": true,
+   "possessed": "chandelier",
+   "scares": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "1920x1080: HUD Release button releases",
+   "ok": true,
+   "possessed": null
+  },
+  {
+   "name": "1920x1080: P pauses",
+   "ok": true
+  },
+  {
+   "name": "1920x1080: Resume button resumes",
+   "ok": true,
+   "paused": false
+  },
+  {
+   "name": "1920x1080 user: 5 buttons (mute, scare, release, pause, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "1920x1080",
+   "minButtonHeightPx": 47,
+   "scale": 1.46
+  },
+  {
+   "name": "1920x1080: Haunt again button restarts in user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.13997999999999955,
+   "timeLeft": 299.86002,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "700x1000: Play button starts user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.19993999999999998,
+   "timeLeft": 299.80006000000003,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "700x1000: Computer Demo button starts the demo",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.1998866666666667,
+   "timeLeft": 299.8001133333334,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "700x1000 demo: 6 buttons (mute, scare, release, pause, takeOver, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "700x1000",
+   "minButtonHeightPx": 21,
+   "scale": 0.64
+  },
+  {
+   "name": "700x1000: Take over button hands control to the user (no pause, badge gone)",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.41655333333333333,
+   "timeLeft": 299.58344666666693,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "700x1000: Take over button is gone after hand-over; Pause and End stay",
+   "ok": true,
+   "takeOverVisible": false,
+   "pauseVisible": true
+  },
+  {
+   "name": "700x1000: HUD Mute button toggles mute",
+   "ok": true,
+   "before": false,
+   "after": true
+  },
+  {
+   "name": "700x1000: HUD Scare button scares",
+   "ok": true,
+   "possessed": "chandelier",
+   "scares": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "700x1000: HUD Release button releases",
+   "ok": true,
+   "possessed": null
+  },
+  {
+   "name": "700x1000: P pauses",
+   "ok": true
+  },
+  {
+   "name": "700x1000: Resume button resumes",
+   "ok": true,
+   "paused": false
+  },
+  {
+   "name": "700x1000 user: 5 buttons (mute, scare, release, pause, end) fully on screen, no overlap",
+   "ok": true,
+   "viewport": "700x1000",
+   "minButtonHeightPx": 21,
+   "scale": 0.64
+  },
+  {
+   "name": "700x1000: Haunt again button restarts in user mode",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.10497999999999956,
+   "timeLeft": 299.89502000000005,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "Ctrl+C on the title does not start the demo",
+   "ok": true,
+   "on": [
+    "Title"
+   ]
+  },
+  {
+   "name": "Alt+C on the title does not start the demo",
+   "ok": true,
+   "on": [
+    "Title"
+   ]
+  },
+  {
+   "name": "M key mutes in user mode",
+   "ok": true,
+   "before": false,
+   "after": true
+  },
+  {
+   "name": "M key unmutes",
+   "ok": true
+  },
+  {
+   "name": "Esc pauses and the night clock stops",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.6666333333333327,
+    "timeLeft": 299.3333666666672,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.6666333333333327,
+    "timeLeft": 299.3333666666672,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   }
+  },
+  {
+   "name": "M key still toggles mute while paused",
+   "ok": true
+  },
+  {
+   "name": "HUD Mute button is ignored while paused",
+   "ok": true
+  },
+  {
+   "name": "Esc resumes and the clock runs again",
+   "ok": true,
+   "a": 298.6233866666672,
+   "b": 297.59510666666716
+  },
+  {
+   "name": "HUD Mute button toggles after resume",
+   "ok": true
+  },
+  {
+   "name": "demo running (C) before p",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.7498599999999991,
+   "timeLeft": 299.25014000000056,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "p during the demo hands over, removes the badge and pauses",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.7665266666666657,
+    "timeLeft": 299.2334733333339,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.7665266666666657,
+    "timeLeft": 299.2334733333339,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "p again resumes as a user night and the bot stays off",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 1.788213333333332,
+   "timeLeft": 298.21178666666736,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "demo running (C) before Escape",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.7498999999999991,
+   "timeLeft": 299.2501000000005,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "Escape during the demo hands over, removes the badge and pauses",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.7665666666666657,
+    "timeLeft": 299.23343333333383,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.7665666666666657,
+    "timeLeft": 299.23343333333383,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "Escape again resumes as a user night and the bot stays off",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 1.4165566666666645,
+   "timeLeft": 298.58344333333406,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1280x720 user: night running",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.4832066666666665,
+   "timeLeft": 299.5167933333337,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1280x720 user: Pause button pauses (clock frozen, badge n/a)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.5165399999999998,
+    "timeLeft": 299.4834600000004,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.5165399999999998,
+    "timeLeft": 299.4834600000004,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   }
+  },
+  {
+   "name": "1280x720 user: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "1280x720 user: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.8165399999999987,
+   "timeLeft": 299.18346000000065,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1280x720 user: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "1280x720 user: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "1600x900 user: night running",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.4165333333333335,
+   "timeLeft": 299.5834666666669,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1600x900 user: Pause button pauses (clock frozen, badge n/a)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.4498666666666668,
+    "timeLeft": 299.5501333333336,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.4498666666666668,
+    "timeLeft": 299.5501333333336,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   }
+  },
+  {
+   "name": "1600x900 user: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "1600x900 user: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.6998666666666662,
+   "timeLeft": 299.3001333333338,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1600x900 user: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "1600x900 user: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "1920x1080 user: night running",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.3665466666666666,
+   "timeLeft": 299.63345333333353,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080 user: Pause button pauses (clock frozen, badge n/a)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.3998799999999999,
+    "timeLeft": 299.60012000000023,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.3998799999999999,
+    "timeLeft": 299.60012000000023,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   }
+  },
+  {
+   "name": "1920x1080 user: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "1920x1080 user: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.6498799999999993,
+   "timeLeft": 299.35012000000046,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080 user: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "1920x1080 user: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "700x1000 user: night running",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.4998733333333332,
+   "timeLeft": 299.500126666667,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "700x1000 user: Pause button pauses (clock frozen, badge n/a)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.5332066666666666,
+    "timeLeft": 299.46679333333367,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.5332066666666666,
+    "timeLeft": 299.46679333333367,
+    "paused": true,
+    "muted": false,
+    "possessed": null,
+    "ecto": 100,
+    "scares": 0
+   }
+  },
+  {
+   "name": "700x1000 user: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "700x1000 user: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.8165399999999989,
+   "timeLeft": 299.1834600000006,
+   "paused": false,
+   "muted": false,
+   "possessed": null,
+   "ecto": 100,
+   "scares": 0
+  },
+  {
+   "name": "700x1000 user: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "700x1000 user: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "1280x720 demo: night running",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.46658666666666654,
+   "timeLeft": 299.53341333333356,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1280x720 demo: Pause button pauses (clock frozen, badge gone: handed over)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.49991999999999986,
+    "timeLeft": 299.50008000000025,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.49991999999999986,
+    "timeLeft": 299.50008000000025,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "1280x720 demo: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "1280x720 demo: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.7999199999999989,
+   "timeLeft": 299.2000800000005,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1280x720 demo: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "1280x720 demo: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "1600x900 demo: night running",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.4331999999999997,
+   "timeLeft": 299.5668000000002,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1600x900 demo: Pause button pauses (clock frozen, badge gone: handed over)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.466533333333333,
+    "timeLeft": 299.5334666666669,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.466533333333333,
+    "timeLeft": 299.5334666666669,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "1600x900 demo: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "1600x900 demo: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.7498666666666656,
+   "timeLeft": 299.25013333333385,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1600x900 demo: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "1600x900 demo: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "1920x1080 demo: night running",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.3832799999999999,
+   "timeLeft": 299.6167200000002,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080 demo: Pause button pauses (clock frozen, badge gone: handed over)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.4166133333333332,
+    "timeLeft": 299.5833866666669,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.4166133333333332,
+    "timeLeft": 299.5833866666669,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "1920x1080 demo: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "1920x1080 demo: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.6832799999999992,
+   "timeLeft": 299.3167200000005,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "1920x1080 demo: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "1920x1080 demo: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "700x1000 demo: night running",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.4997866666666665,
+   "timeLeft": 299.50021333333365,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "700x1000 demo: Pause button pauses (clock frozen, badge gone: handed over)",
+   "ok": true,
+   "s": {
+    "computer": false,
+    "badge": false,
+    "now": 0.5331199999999998,
+    "timeLeft": 299.46688000000034,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.5331199999999998,
+    "timeLeft": 299.46688000000034,
+    "paused": true,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "700x1000 demo: Pause button reads Resume while paused",
+   "ok": true,
+   "label": "Resume (P)"
+  },
+  {
+   "name": "700x1000 demo: Pause button resumes",
+   "ok": true,
+   "computer": false,
+   "badge": false,
+   "now": 0.8331199999999988,
+   "timeLeft": 299.1668800000006,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "700x1000 demo: End button returns to the title (no End screen)",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "700x1000 demo: Play again after End has one P handler (no leaks)",
+   "ok": true,
+   "handlers": 1
+  },
+  {
+   "name": "End button during a live demo returns to the title",
+   "ok": true,
+   "keys": [
+    "Title"
+   ]
+  },
+  {
+   "name": "M key during the demo toggles mute (and, as any key, hands over)",
+   "ok": true,
+   "s": {
+    "computer": true,
+    "badge": true,
+    "now": 0.7499799999999992,
+    "timeLeft": 299.25002000000063,
+    "paused": false,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.8833133333333321,
+    "timeLeft": 299.1166866666674,
+    "paused": false,
+    "muted": true,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "HUD Mute button during the demo toggles mute (and hands over as a click)",
+   "ok": true,
+   "s": {
+    "computer": true,
+    "badge": true,
+    "now": 0.7498999999999991,
+    "timeLeft": 299.25010000000054,
+    "paused": false,
+    "muted": false,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   },
+   "s2": {
+    "computer": false,
+    "badge": false,
+    "now": 0.883233333333332,
+    "timeLeft": 299.11676666666733,
+    "paused": false,
+    "muted": true,
+    "possessed": "chandelier",
+    "ecto": 94,
+    "scares": 0
+   }
+  },
+  {
+   "name": "C starts the demo and the starting press does not hand over",
+   "ok": true,
+   "computer": true,
+   "badge": true,
+   "now": 0.44994666666666655,
+   "timeLeft": 299.5500533333336,
+   "paused": false,
+   "muted": false,
+   "possessed": "chandelier",
+   "ecto": 94,
+   "scares": 0
+  },
+  {
+   "name": "no page errors or console errors",
+   "ok": true,
+   "errors": []
+  }
+ ]
+}

@@ -62,16 +62,16 @@ const mansion = () =>
     const m = window.__haunt.scene.getScene("Mansion");
     return { computer: m.computer, badge: !!m.badge, now: m.now, timeLeft: m.timer.timeLeft, ecto: m.ghost.ectoplasm, possessed: m.ghost.possessed, gone: m.actors.filter((a) => a.agent.core.gone).length };
   });
-/** Click a game-space point with the real mouse (canvas is 960x740 scaled to fit). */
+/** Click a game-space point with the real mouse (canvas is 1092x740 scaled to fit). */
 const clickGame = async (p) => {
   const r = await page.evaluate(() => {
     const b = document.querySelector("canvas").getBoundingClientRect();
     return { x: b.x, y: b.y, w: b.width, h: b.height };
   });
-  await page.mouse.click(r.x + (p.x / 960) * r.w, r.y + (p.y / 740) * r.h);
+  await page.mouse.click(r.x + (p.x / 1092) * r.w, r.y + (p.y / 740) * r.h);
 };
 // Title button centres (src/game/title.ts, TITLE_BUTTONS): demo is the right-hand button.
-const DEMO_BUTTON = { x: 480 + 14 + 105, y: 392 + 22 };
+const DEMO_BUTTON = { x: 546 + 14 + 105, y: 392 + 22 };
 
 async function toTitle() {
   await page.goto(url);
@@ -112,7 +112,7 @@ s = await mansion();
 check("key C starts the demo and that press does not hand over", s.computer === true && s.badge === true, s);
 // Play button gives user mode
 await toTitle();
-await clickGame({ x: 480 - 14 - 105, y: 414 });
+await clickGame({ x: 546 - 14 - 105, y: 414 });
 await active("Mansion");
 await sleep(500);
 s = await mansion();

@@ -22,6 +22,7 @@ import {
 import { Hud } from "../../ui/hud";
 import { createButton, type ButtonHandle } from "../../ui/button";
 import { pauseButtonRect } from "../layout";
+import { isPlayfieldPoint, pauseButtonClick, pauseButtonLabel, sideButtonRects, SIDE_PANEL_RECT, takeOverClick } from "../sideControls";
 import { initialPause, togglePause, resumePause, type PauseState } from "../pause";
 import { bannerAlpha, bannerForTransition, countGone, currentBanner, emptyBanners, enqueueBanner, initialDawnWarning, inDawnWarning, nightSecondsUsed, stepDawnWarning, tickBanners, type BannerQueue, type DawnWarningState } from "../progress";
 import { gameAudio } from "../audio";
@@ -36,7 +37,7 @@ import { createMotes, updateMotes, moteTwinkle } from "../motes";
 import { pillWord } from "../pillWords";
 import { roomGlowPoints } from "../dressing";
 import { clampRect, pillRect, resolveLabels, type Rect } from "../labels";
-import { CANVAS, ACTOR_LOOK, COMPUTER, COLORS, FIGURE, PAUSE, PROGRESS, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, MOTES, WISPS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
+import { CANVAS, ACTOR_LOOK, COMPUTER, COLORS, FIGURE, PAUSE, PROGRESS, SIDE_PANEL, DRESSING, DRESS_COLORS, FONT, FX, FX_COLORS, GHOST_GLOW, GHOST_TRAIL, KIND_LABELS, MOTES, WISPS, LABEL_STYLE, OBJECT_LABELS, POLISH, POLISH_COLORS, ROOM_LABELS, SIZES, STATE_COLORS, TEXT } from "../presentation";
 
 const KINDS: readonly InvestigatorKind[] = ["skeptic", "medium", "photographer"];
 const ROOM_IDS = Object.keys(MANSION.rooms) as RoomId[];
@@ -78,6 +79,7 @@ export class MansionScene extends Phaser.Scene {
   private computerStartedAt = 0;
   private badge: Phaser.GameObjects.Container | null = null;
   private pauseState: PauseState = initialPause;
+  private sideUi: { pause: ButtonHandle; takeOver: ButtonHandle } | null = null;
   private pauseUi: { items: Phaser.GameObjects.GameObject[]; button: ButtonHandle } | null = null;
   private scares = 0;
   private dawnWarning: DawnWarningState = initialDawnWarning;
@@ -164,7 +166,7 @@ export class MansionScene extends Phaser.Scene {
     this.noticeText = this.add.text(0, 0, "", { fontFamily: FONT.family, fontSize: FONT.medium, color: POLISH_COLORS.notice, stroke: "#000000", strokeThickness: 3 }).setOrigin(0.5).setDepth(6).setVisible(false);
     this.bannerG = this.add.graphics().setDepth(PROGRESS.bannerDepth);
     this.bannerText = this.add
-      .text(CANVAS.width / 2, PROGRESS.bannerY, "", { fontFamily: FONT.family, fontSize: PROGRESS.bannerFontPx, color: PROGRESS.bannerText, stroke: "#000000", strokeThickness: 3 })
+      .text(MANSION.width / 2, PROGRESS.bannerY, "", { fontFamily: FONT.family, fontSize: PROGRESS.bannerFontPx, color: PROGRESS.bannerText, stroke: "#000000", strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(PROGRESS.bannerDepth + 1)
       .setVisible(false);
@@ -176,11 +178,13 @@ export class MansionScene extends Phaser.Scene {
         if (!this.pauseState.paused) gameAudio.toggleMute();
       },
     });
+    this.buildSideControls();
     this.buildPauseUi();
 
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => this.onClick({ x: p.worldX, y: p.worldY }));
     this.events.once("shutdown", () => {
       this.pauseUi = null;
+      this.sideUi = null;
     });
     if (this.computer) this.startComputerMode();
     const bound = bindKeys(this.input.keyboard, Phaser.Input.Keyboard.KeyCodes, {
@@ -198,7 +202,7 @@ export class MansionScene extends Phaser.Scene {
   }
 
   private onClick(p: Point): void {
-    if (this.pauseState.paused) return;
+    if (this.pauseState.paused || !isPlayfieldPoint(p)) return;
     const r = resolveClick(this.ghost, p);
     if (r.scare) return this.doScare();
     if (r.driftTarget !== undefined) this.driftTarget = r.driftTarget;
@@ -238,6 +242,50 @@ export class MansionScene extends Phaser.Scene {
     this.computer = false;
     this.badge?.destroy();
     this.badge = null;
+    this.sideUi?.takeOver.setEnabled(false);
+  }
+
+  /** Side column: Pause/Resume, Take over (demo only, gone once the user is in control) and End (quit to Title). */
+  private buildSideControls(): void {
+    const S = SIDE_PANEL;
+    const r = sideButtonRects();
+    this.add
+      .graphics()
+      .setDepth(S.depth - 1)
+      .fillStyle(S.fill)
+      .fillRect(SIDE_PANEL_RECT.x, SIDE_PANEL_RECT.y, SIDE_PANEL_RECT.w, SIDE_PANEL_RECT.h)
+      .lineStyle(2, S.edge)
+      .lineBetween(SIDE_PANEL_RECT.x, 0, SIDE_PANEL_RECT.x, SIDE_PANEL_RECT.h);
+    const base = { fontPx: S.fontPx, depth: S.depth };
+    const pause = createButton(this, r.pause, pauseButtonLabel(false), {
+      ...base,
+      onActivate: () => {
+        // During a demo the capture-phase canvas listener has already handed over; do it here too so a tap without that listener behaves the same.
+        if (pauseButtonClick({ demoActive: this.computer }).handOver) this.handOverToUser();
+        this.togglePause();
+      },
+    });
+    const takeOver = createButton(this, r.takeOver, S.takeOverLabel, {
+      ...base,
+      palette: S.takeOverPalette,
+      onActivate: () => {
+        if (takeOverClick({ demoActive: this.computer }).handOver) this.handOverToUser();
+      },
+    });
+    takeOver.setEnabled(this.computer);
+    createButton(this, r.end, S.endLabel, { ...base, palette: S.endPalette, onActivate: () => this.endNight() });
+    this.sideUi = { pause, takeOver };
+  }
+
+  /** Quit to the title: no result recorded. Stops the bot, silences the hum, and the shutdown handlers remove every listener. */
+  private endNight(): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.computer = false;
+    this.pauseState = initialPause;
+    gameAudio.stopHum();
+    gameAudio.setPaused(false);
+    this.scene.start("Title");
   }
 
   /** One bot step: build what a human can see, decide, and route commands through the human handlers. */
@@ -319,6 +367,7 @@ export class MansionScene extends Phaser.Scene {
     gameAudio.setPaused(now);
     this.pauseUi?.items.forEach((o) => (o as Phaser.GameObjects.GameObject & { setVisible(v: boolean): unknown }).setVisible(now));
     this.pauseUi?.button.setEnabled(now);
+    this.sideUi?.pause.text.setText(pauseButtonLabel(now));
     // Stop any in-flight flash or shake so nothing keeps animating (or fires late) behind the overlay.
     if (now) this.cameras.main.resetFX();
   }
@@ -368,7 +417,7 @@ export class MansionScene extends Phaser.Scene {
     this.bannerText.setText(b.text).setAlpha(alpha);
     const w2 = this.bannerText.width + PROGRESS.bannerPadX * 2;
     const h2 = this.bannerText.height + PROGRESS.bannerPadY * 2;
-    const x = CANVAS.width / 2 - w2 / 2;
+    const x = MANSION.width / 2 - w2 / 2;
     const y = PROGRESS.bannerY - h2 / 2;
     bg.fillStyle(PROGRESS.bannerFill, PROGRESS.bannerFillAlpha * alpha).fillRoundedRect(x, y, w2, h2, PROGRESS.bannerRadius);
     bg.lineStyle(2, PROGRESS.bannerBorder, alpha).strokeRoundedRect(x, y, w2, h2, PROGRESS.bannerRadius);

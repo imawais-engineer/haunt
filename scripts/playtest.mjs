@@ -94,7 +94,7 @@ const canvasRect = () => page.evaluate(() => {
 /** Click a game-space point with the real mouse. */
 const clickGame = async (p) => {
   const r = await canvasRect();
-  await page.mouse.click(r.x + (p.x / 960) * r.w, r.y + (p.y / 740) * r.h);
+  await page.mouse.click(r.x + (p.x / 1092) * r.w, r.y + (p.y / 740) * r.h);
 };
 
 await page.goto(url);

@@ -5,7 +5,38 @@
 import { MANSION } from "../core/balance";
 
 export const HUD_HEIGHT = 100;
-export const CANVAS = { width: MANSION.width, height: MANSION.height + HUD_HEIGHT } as const;
+/** Right-hand control panel: a column beside the mansion (outside the rooms) holding Pause, Take over and End. */
+export const SIDE_PANEL = {
+  width: 132,
+  fill: 0x14111c,
+  edge: 0x3a3150,
+  pad: 12,
+  buttonWidth: 108,
+  buttonHeight: 36,
+  pauseY: 24,
+  takeOverY: 72,
+  /** End sits at the bottom of the column (y 584-620), 54 logical px above Release (y 674-706 in the HUD strip), with no confirm step. */
+  endY: 584,
+  fontPx: "14px",
+  pauseLabel: "Pause (P)",
+  resumeLabel: "Resume (P)",
+  takeOverLabel: "Take over",
+  endLabel: "End night",
+  endPalette: {
+    normal: { fill: 0x4a1f2a, border: 0xd0506a },
+    hover: { fill: 0x6b2b3b, border: 0xff8aa0 },
+    down: { fill: 0x2e121a, border: 0xff8aa0 },
+  },
+  takeOverPalette: {
+    normal: { fill: 0x5a4a1a, border: 0xffd479 },
+    hover: { fill: 0x7a6523, border: 0xffe9a8 },
+    down: { fill: 0x3a2f10, border: 0xffe9a8 },
+  },
+  /** Above the pause dim (40) so Pause/Resume and End stay bright and usable while paused. */
+  depth: 42,
+} as const;
+
+export const CANVAS = { width: MANSION.width + SIDE_PANEL.width, height: MANSION.height + HUD_HEIGHT } as const;
 
 export const COLORS = {
   background: 0x0b0a12,
@@ -604,7 +635,7 @@ export const FIGURE = {
 export const COMPUTER = {
   badgeText: "COMPUTER PLAYING",
   badgeSubtext: "Press any key or click to take over",
-  badgeX: CANVAS.width / 2,
+  badgeX: MANSION.width / 2,
   badgeY: 10,
   badgeFontPx: "18px",
   badgeSubFontPx: "12px",
