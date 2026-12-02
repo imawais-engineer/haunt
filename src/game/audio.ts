@@ -2,7 +2,8 @@
 // The AudioContext is created only after the first pointer or key input.
 import type { ObjectId } from "../core/mansion";
 import { AUDIO, POLISH } from "./presentation";
-import { masterGain, pianoSchedule, shouldRunAudio } from "./effects";
+import { pianoSchedule, shouldRunAudio } from "./effects";
+import { audioGain } from "./pause";
 
 type Ctor = typeof AudioContext;
 
@@ -14,6 +15,7 @@ export class GameAudio {
   private armed = false;
   private visibilityBound = false;
   private _muted = false;
+  private _paused = false;
 
   get muted(): boolean {
     return this._muted;
@@ -21,7 +23,17 @@ export class GameAudio {
 
   setMuted(muted: boolean): void {
     this._muted = muted;
-    if (this.master) this.master.gain.value = masterGain(muted);
+    this.applyGain();
+  }
+
+  /** While paused the master gain is 0, so the hum and any sound is silent even if unmuted meanwhile. */
+  setPaused(paused: boolean): void {
+    this._paused = paused;
+    this.applyGain();
+  }
+
+  private applyGain(): void {
+    if (this.master) this.master.gain.value = audioGain(this._muted, this._paused);
   }
 
   toggleMute(): boolean {
@@ -64,7 +76,7 @@ export class GameAudio {
       if (!C) return;
       this.ctx = new C();
       this.master = this.ctx.createGain();
-      this.master.gain.value = masterGain(this._muted);
+      this.master.gain.value = audioGain(this._muted, this._paused);
       this.master.connect(this.ctx.destination);
       this.syncVisibility();
       if (this.humWanted) this.startHum();

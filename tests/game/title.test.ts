@@ -20,3 +20,16 @@ describe("title buttons", () => {
     expect(titleChoiceForKey("x")).toBeNull();
   });
 });
+
+describe("title key modifiers", () => {
+  it("ignores Enter and C chorded with Ctrl, Cmd or Alt", () => {
+    for (const mods of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      expect(titleChoiceForKey("c", mods)).toBeNull();
+      expect(titleChoiceForKey("Enter", mods)).toBeNull();
+    }
+  });
+  it("plain keys still work with all modifiers false", () => {
+    expect(titleChoiceForKey("c", { ctrlKey: false, metaKey: false, altKey: false })).toBe("demo");
+    expect(titleChoiceForKey("Enter", {})).toBe("play");
+  });
+});

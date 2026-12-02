@@ -4,7 +4,10 @@ import { stateWord } from "../game/pillWords";
 import { agentState, type Agent } from "../core/investigator";
 import { dawnProgress, formatClock } from "../game/dawn";
 import { ectoplasmLabel, isLowEcto, lowPulse, tickPosition } from "../game/effects";
-import { CANVAS, COLORS, FONT, HUD, HUD_HEIGHT, HUD_STYLE, KIND_LABELS, POLISH, POLISH_COLORS, STATE_COLORS } from "../game/presentation";
+import { CANVAS, COLORS, FONT, HUD, HUD_HEIGHT, HUD_STYLE, KIND_LABELS, POLISH, POLISH_COLORS, PROGRESS, STATE_COLORS } from "../game/presentation";
+import { fledRect, hudButtonRects } from "../game/layout";
+import { fledText } from "../game/progress";
+import { createButton } from "./button";
 import { MANSION, SANITY } from "../core/balance";
 
 export interface HudView {
@@ -16,6 +19,10 @@ export interface HudView {
   readonly ectoFlash: number;
   /** Scene time in seconds, drives the low-ectoplasm pulse. */
   readonly now: number;
+  /** Investigators that have fled the house. */
+  readonly fled: number;
+  /** True once the clock is inside the dawn warning window. */
+  readonly dawnWarning: boolean;
 }
 
 export interface HudHandlers {
@@ -30,6 +37,7 @@ const TOP = MANSION.height;
 export class Hud {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly clock: Phaser.GameObjects.Text;
+  private readonly fledLabel: Phaser.GameObjects.Text;
   private readonly labels = new Map<InvestigatorKind, Phaser.GameObjects.Text>();
   private readonly ectoLabel: Phaser.GameObjects.Text;
   private readonly muteLabel: Phaser.GameObjects.Text;
@@ -37,10 +45,17 @@ export class Hud {
   private readonly lowLabel: Phaser.GameObjects.Text;
   private readonly barValues = new Map<string, Phaser.GameObjects.Text>();
 
+  private readonly total: number;
+
   constructor(private readonly scene: Phaser.Scene, kinds: readonly InvestigatorKind[], handlers: HudHandlers) {
     this.g = scene.add.graphics();
     const style = { fontFamily: FONT.family, fontSize: FONT.small, color: COLORS.text, stroke: HUD_STYLE.strokeText, strokeThickness: HUD_STYLE.strokeWidth };
-    this.clock = scene.add.text(CANVAS.width - HUD.pad, TOP + HUD.rowSky, "", style).setOrigin(1, 0);
+    this.clock = scene.add
+      .text(CANVAS.width - HUD.pad, TOP + HUD.rowClock, "", { ...style, fontSize: HUD.clockFontPx, color: PROGRESS.clockColor, strokeThickness: PROGRESS.clockStrokeWidth })
+      .setOrigin(1, 0);
+    const fr = fledRect();
+    this.fledLabel = scene.add.text(fr.x + fr.w, fr.y, fledText(0, kinds.length), { ...style, fontSize: HUD.fledFontPx, strokeThickness: HUD_STYLE.strokeWidth }).setOrigin(1, 0);
+    this.total = kinds.length;
     kinds.forEach((kind, i) => {
       const x = HUD.pad + i * (HUD.barWidth + HUD.barGap);
       this.labels.set(kind, scene.add.text(x + POLISH.portraitRadius * 2 + POLISH.portraitGap, TOP + HUD.rowLabels, KIND_LABELS[kind], style));
@@ -52,41 +67,11 @@ export class Hud {
     this.lowLabel = scene.add.text(ectoX + HUD.barWidth, TOP + HUD.rowBars - 5, "LOW", { ...small, fontSize: "12px", color: HUD_STYLE.lowText }).setOrigin(1, 1).setVisible(false);
     for (const kind of kinds) this.barValues.set(kind, scene.add.text(x0(kinds, kind), TOP + HUD.rowBars + HUD.barHeight / 2, "", small).setOrigin(0.5));
     this.barValues.set("ecto", scene.add.text(ectoX + HUD.barWidth / 2, TOP + HUD.rowBars + HUD.barHeight / 2, "", small).setOrigin(0.5));
-    const bx = CANVAS.width - HUD.pad - HUD.buttonWidth * 2 - HUD.buttonGap;
-    const by = TOP + HUD.rowBars;
-    this.muteLabel = this.button(bx - HUD.muteButtonWidth - HUD.buttonGap, by, "Mute (M)", handlers.onMute, HUD.muteButtonWidth);
-    this.button(bx, by, "Scare (Space)", handlers.onScare);
-    this.button(bx + HUD.buttonWidth + HUD.buttonGap, by, "Release (R)", handlers.onRelease);
-  }
-
-  private button(x: number, y: number, label: string, onClick: () => void, width: number = HUD.buttonWidth): Phaser.GameObjects.Text {
-    const face = this.scene.add.graphics();
-    const paint = (fill: number, border: number): void => {
-      face.clear();
-      face.fillStyle(fill).fillRoundedRect(x, y, width, HUD.buttonHeight, 6);
-      face.fillStyle(HUD_STYLE.highlight, HUD_STYLE.highlightAlpha).fillRoundedRect(x + 2, y + 2, width - 4, HUD.buttonHeight / 2 - 2, 4);
-      face.lineStyle(HUD_STYLE.borderWidth, border).strokeRoundedRect(x, y, width, HUD.buttonHeight, 6);
-    };
-    paint(COLORS.button, HUD_STYLE.buttonBorder);
-    const box = this.scene.add.zone(x, y, width, HUD.buttonHeight).setOrigin(0).setInteractive({ useHandCursor: true });
-    const text = this.scene.add
-      .text(x + width / 2, y + HUD.buttonHeight / 2, label, {
-        fontFamily: FONT.family,
-        fontSize: FONT.small,
-        color: COLORS.buttonText,
-        stroke: HUD_STYLE.strokeText,
-        strokeThickness: 2,
-      })
-      .setOrigin(0.5);
-    box.on("pointerover", () => paint(HUD_STYLE.buttonHover, HUD_STYLE.buttonBorderHover));
-    box.on("pointerout", () => paint(COLORS.button, HUD_STYLE.buttonBorder));
-    box.on("pointerup", () => paint(HUD_STYLE.buttonHover, HUD_STYLE.buttonBorderHover));
-    box.on("pointerdown", (_p: unknown, _x: unknown, _y: unknown, event: Phaser.Types.Input.EventData) => {
-      event.stopPropagation();
-      paint(HUD_STYLE.buttonDown, HUD_STYLE.buttonBorderHover);
-      onClick();
-    });
-    return text;
+    const r = hudButtonRects();
+    const opts = { fontPx: HUD.buttonFontPx };
+    this.muteLabel = createButton(scene, r.mute, "Mute (M)", { ...opts, onActivate: handlers.onMute }).text;
+    createButton(scene, r.scare, "Scare (Space)", { ...opts, onActivate: handlers.onScare });
+    createButton(scene, r.release, "Release (R)", { ...opts, onActivate: handlers.onRelease });
   }
 
   update(view: HudView): void {
@@ -106,7 +91,8 @@ export class Hud {
     g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b)).fillRect(HUD.pad, TOP + HUD.rowSky, skyW, HUD.skyHeight);
     g.fillStyle(COLORS.sun).fillCircle(HUD.pad + skyW * p, TOP + HUD.rowSky + HUD.skyHeight / 2, HUD.sunRadius);
     this.muteLabel.setText(view.muted ? "Unmute (M)" : "Mute (M)");
-    this.clock.setText(`Dawn ${formatClock(view.timeLeft)}`);
+    this.clock.setText(`Dawn ${formatClock(view.timeLeft)}`).setColor(view.dawnWarning ? PROGRESS.clockWarnColor : PROGRESS.clockColor);
+    this.fledLabel.setText(fledText(view.fled, this.total));
 
     view.agents.forEach((agent, i) => {
       const x = HUD.pad + i * (HUD.barWidth + HUD.barGap);

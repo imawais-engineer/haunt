@@ -1,9 +1,11 @@
 // Phaser-free input wiring for the scenes, so listener cleanup and the restart guard are testable with fakes.
 
+type Listener = (e?: { repeat?: boolean }) => void;
+
 interface Emitter {
-  on(event: string, fn: () => void): unknown;
-  once(event: string, fn: () => void): unknown;
-  off(event: string, fn: () => void): unknown;
+  on(event: string, fn: Listener): unknown;
+  once(event: string, fn: Listener): unknown;
+  off(event: string, fn: Listener): unknown;
 }
 
 export interface KeyboardLike extends Emitter {
@@ -22,15 +24,22 @@ export interface KeyHandlers {
   onPossess(): void;
   onRelease(): void;
   onMute(): void;
+  onPause(): void;
 }
 
 /** Binds the Mansion keyboard shortcuts and movement keys. `dispose` removes exactly what was added. */
 export function bindKeys(kb: KeyboardLike | null | undefined, codes: Record<string, number>, h: KeyHandlers) {
-  const bindings: [string, () => void][] = [
+  // Held keys auto-repeat keydown events; a pause toggle must fire once per press.
+  const onPause: Listener = (e) => {
+    if (!e?.repeat) h.onPause();
+  };
+  const bindings: [string, Listener][] = [
     ["keydown-SPACE", h.onScare],
     ["keydown-E", h.onPossess],
     ["keydown-R", h.onRelease],
     ["keydown-M", h.onMute],
+    ["keydown-P", onPause],
+    ["keydown-ESC", onPause],
   ];
   for (const [ev, fn] of bindings) kb?.on(ev, fn);
   const keys = kb ? kb.addKeys(Object.fromEntries(MOVE_KEYS.map((k) => [k.toLowerCase(), codes[k]!]))) : null;
