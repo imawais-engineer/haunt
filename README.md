@@ -1,86 +1,71 @@
-# Haunt
+# Haunt: You Are the Ghost
 
-You are the ghost. Possess objects in a mansion and scare three investigators out before dawn.
+**Haunt is a free reverse-horror browser game where you are the ghost.** Haunt a candlelit mansion and drive three investigators out before dawn. No install, no login.
+
+[**Play now**](https://imawais-engineer.github.io/haunt/) · Kiroween 2026 Costume Contest entry
+
+![Haunt title screen](docs/final-touches/1280x720-title.png)
 
 ## How to play
 
-Possess an object, spend ectoplasm to scare the investigators near it, and chain scares so a follow-up hits harder than a single scare. Empty the house before dawn. The night lasts 300 seconds, and the game ends the moment the timer reaches zero.
+- One night lasts **300 seconds**. Empty the house before dawn or you lose.
+- Three investigators search the mansion: the **Skeptic**, the **Medium** and the **Photographer**.
+- Possess one of four objects (**chandelier, piano, mirror, painting**) and scare the investigators near it.
+- Scares lower **sanity**. An investigator is **Rattled** at 70 or below, **Panicked** at 35 or below, and **flees** at 0.
+- Scares cost **ectoplasm**. It refills only while you are not possessing anything.
+- Chain scares: a second scare on a recently rattled investigator hits harder.
 
-You win when all three investigators have fled. You lose if dawn arrives while anyone is still inside.
+| Key | Action |
+| --- | --- |
+| WASD / arrows | Drift |
+| E | Possess |
+| Space | Scare |
+| R | Release (restart on the end screen) |
+| M | Mute |
+| P / Esc | Pause |
+| C | Computer Demo (the game plays itself) |
 
-## Core systems
+You can also click an object to possess it and click again to scare.
 
-**Sanity** is a value from 0 to 100, starting at 100. An investigator recovers +1 sanity every 5 seconds only while calm and alone. Sanity does not recover while they are rattled, panicked, or fleeing, and it never leaves the 0–100 range.
+![Haunt HUD during a night](docs/final-touches/1280x720-hud.png)
 
-**Ectoplasm** is a value from 0 to 100, starting at 100. It regenerates at +2 per second while the ghost is not possessing an object, and it does not regenerate during a possession. A scare that costs more ectoplasm than you have does not fire.
+## The Halloween theme
 
-**Investigator states** move in one direction as sanity falls:
+A candlelit haunted mansion, a sheet-ghost, flickering candlelight, scares, nervous investigators and the dawn as a deadline. The whole game is built for Halloween.
 
-Investigate → Rattled → Panicked → Fleeing → Gone
+## What was built and how
 
-Rattled begins at 70, Panicked at 35, and Fleeing at 0. Fleeing ends in Gone once the investigator reaches the door.
+- **Spec-first with Kiro.** Three specs in [`.kiro/specs/`](.kiro/specs/) (`scare-sanity-economy`, `investigator-ai`, `mansion-and-possession`) came before any game code.
+- **Pure TypeScript core.** The rules live in [`src/core/`](src/core/) and import nothing from Phaser. Scenes only render what the core reports.
+- **One balance table.** Every tuning number is in [`src/core/balance.ts`](src/core/balance.ts).
+- **214 tests**, including property-based tests (Vitest and fast-check).
+- **Built in 9 days** through PRs #1 to #13.
+- **Computer Demo mode** plays a full night by itself using only keyboard and pointer input.
 
-## Balance table v1
+Stack: Phaser 4, TypeScript, Vite, hosted on GitHub Pages.
 
-[`src/core/balance.ts`](src/core/balance.ts) is the single source of truth for every tuning number. Game logic reads this table; costs, damage, radii, cooldowns, and thresholds are not hard-coded anywhere else.
+## Run it
 
-| Object | Room | Cost | Sanity damage | Radius | Cooldown |
-| --- | --- | --- | --- | --- | --- |
-| Chandelier | Entrance hall | 20 | 25 | large | 8s |
-| Piano | Study | 15 | 20 | medium | 6s |
-| Mirror | Bedroom | 10 | 15 | small, high fright multiplier | 5s |
-| Painting | Dining room | 10 | 12 | medium | 4s |
+Play live: <https://imawais-engineer.github.io/haunt/>
 
-The fright multiplier applies when the target was rattled within the last 10 seconds. That window is what makes a chained scare stronger than repeating one object.
+Run locally:
 
-## Tech stack
+```sh
+npm install
+npm run dev     # dev server
+npm test        # 214 tests
+npm run build   # production build into dist/
+```
 
-- **Phaser 4** for scenes, rendering, and input
-- **TypeScript** for the whole project
-- **Vite** for the development server and the production build
-- **Vitest** and **fast-check** for unit tests and property tests
-- **GitHub Pages** for hosting
+Pushes to `main` run [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (tests, build, deploy). More in [`docs/day7-deploy.md`](docs/day7-deploy.md).
 
-Rules live in pure TypeScript under `src/core/` and do not import Phaser. Sanity, ectoplasm, investigator state, and the dawn timer can be tested without launching the game. Scenes ask `src/core/` what happened; they do not own the rules.
+## Links
 
-## Project structure
-
-- `.kiro/specs/` — requirements, design, and tasks for each system
-- `.kiro/steering/` — architecture, balance, and presentation rules
-- `.kiro/hooks/` — test on a core save, simulate when the balance table changes, and build on commit
-- `.kiro/agents/` — Level Architect, Scare Director, and Balance Tester
-- `src/core/` — the balance table and the pure game rules
-
-## Development
-
-Haunt is built spec by spec, in this order:
-
-1. `scare-sanity-economy` — scare resolution, sanity, ectoplasm, and the dawn timer
-2. `investigator-ai` — the shared state machine and the three personalities
-3. `mansion-and-possession` — rooms, possessable objects, and possession
-
-Each spec is carried through its requirements, design, and tasks before the next one starts.
-
-## Assets and audio
-
-Haunt ships no image or audio files. All sound (scare stingers, ambient hum, footsteps, screams, win/lose stings) is synthesized at runtime with WebAudio and starts after the first click or key press. All visuals are drawn with Phaser graphics.
-
-## Play
-
-Live build: <https://imawais-engineer.github.io/haunt/>
-
-Pushes to `main` run `.github/workflows/deploy.yml` (tests, build, deploy to GitHub Pages). Production builds use the `/haunt/` base path; set `BASE_PATH` to override it. Details in [`docs/day7-deploy.md`](docs/day7-deploy.md).
-
-## Status
-
-Haunt is in active development.
+- Play live: <https://imawais-engineer.github.io/haunt/>
+- Source: <https://github.com/imawais-engineer/haunt>
+- Devpost submission: _link added at submission_
+- Kiroween 2026: <https://kiroween.devpost.com/>
 
 ## License
 
 Released under the [MIT License](LICENSE). Copyright (c) 2026 Muhammad Awais.
-
-## Playtest script
-
-`npm i` then `npx playwright install chromium`, and run `node scripts/playtest.mjs win` or `node scripts/playtest.mjs lose`. It plays a real-time night in headless Chromium and writes screenshots and logs to `docs/day4-playtest/`. Results are in [`docs/day4-playtest.md`](docs/day4-playtest.md). Opening the game with `?debug` exposes a read-only `window.__haunt` for this script.
-
-For a production build (no `window.__haunt`), run `npm run build`, then `npm run preview` (serves http://localhost:4173/haunt/) and `npm run playtest:prod -- win|lose [url]`. It is a black-box script and writes to `docs/day7-playtest/`.
