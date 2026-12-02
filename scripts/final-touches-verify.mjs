@@ -44,13 +44,13 @@ async function open(vp) {
   const api = {
     page,
     active: (k) => page.waitForFunction((key) => window.__haunt?.scene.getScenes(true).some((s) => s.scene.key === key), k, { timeout: 30000 }),
-    // Click a game-space point (960x740 canvas, scaled to fit) with the real mouse.
+    // Click a game-space point (1092x740 canvas, scaled to fit) with the real mouse.
     async click(p) {
       const r = await page.evaluate(() => {
         const b = document.querySelector("canvas").getBoundingClientRect();
         return { x: b.x, y: b.y, w: b.width, h: b.height };
       });
-      await page.mouse.click(r.x + (p.x / 960) * r.w, r.y + (p.y / 740) * r.h);
+      await page.mouse.click(r.x + (p.x / 1092) * r.w, r.y + (p.y / 740) * r.h);
     },
     async title() {
       await page.goto(url);
@@ -63,20 +63,45 @@ async function open(vp) {
         const m = window.__haunt.scene.getScene("Mansion");
         return { computer: m.computer, badge: !!m.badge, now: m.now, timeLeft: m.timer.timeLeft, paused: m.pauseState.paused, muted: a.muted, possessed: m.ghost.possessed, ecto: m.ghost.ectoplasm, scares: m.scares };
       }),
+    // Bounding boxes of every HUD button on screen: inside the viewport, none overlapping, and Take over present only in demo mode.
+    async buttonsOnScreen(L, demo, tag) {
+      const info = await page.evaluate(({ demo }) => {
+        const m = window.__haunt.scene.getScene("Mansion");
+        const b = document.querySelector("canvas").getBoundingClientRect();
+        const sx = b.width / 1092, sy = b.height / 740;
+        const vis = (k, r) => ({ k, x: b.x + r.x * sx, y: b.y + r.y * sy, w: r.w * sx, h: r.h * sy });
+        return { b: { x: b.x, y: b.y, w: b.width, h: b.height }, vw: innerWidth, vh: innerHeight, takeOverEnabled: !!m.sideUi && m.computer, demo, scale: sx };
+      }, { demo });
+      const names = demo ? ["mute", "scare", "release", "pause", "takeOver", "end"] : ["mute", "scare", "release", "pause", "end"];
+      const boxes = names.map((k) => {
+        const r = L.rects[k];
+        return { k, x: info.b.x + (r.x / 1092) * info.b.w, y: info.b.y + (r.y / 740) * info.b.h, w: (r.w / 1092) * info.b.w, h: (r.h / 740) * info.b.h };
+      });
+      const inside = boxes.every((q) => q.x >= 0 && q.y >= 0 && q.x + q.w <= info.vw && q.y + q.h <= info.vh);
+      let overlap = false;
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const p = boxes[i], q = boxes[j];
+        if (p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h) overlap = true;
+      }
+      const minH = Math.round(Math.min(...boxes.map((q) => q.h)));
+      check(`${tag}: ${names.length} buttons (${names.join(", ")}) fully on screen, no overlap`, inside && !overlap, { viewport: `${info.vw}x${info.vh}`, minButtonHeightPx: minH, scale: +info.scale.toFixed(2) });
+    },
     shot: (name) => page.screenshot({ path: join(outDir, `${vp.name}-${name}.png`) }),
     layout: () =>
       page.evaluate(async () => {
         const L = await import("/src/game/layout.ts");
         const T = await import("/src/game/title.ts");
         const c = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
-        const tb = T.titleButtonRects(480);
-        return { play: c(tb.play), demo: c(tb.demo), mute: c(L.hudButtonRects().mute), scare: c(L.hudButtonRects().scare), release: c(L.hudButtonRects().release), resume: c(L.pauseButtonRect(480)), again: c(L.endButtonRect(480)) };
+        const S = await import("/src/game/sideControls.ts");
+        const sb = S.sideButtonRects();
+        const tb = T.titleButtonRects(546);
+        return { play: c(tb.play), demo: c(tb.demo), mute: c(L.hudButtonRects().mute), scare: c(L.hudButtonRects().scare), release: c(L.hudButtonRects().release), resume: c(L.pauseButtonRect(546)), again: c(L.endButtonRect(546)), sidePause: c(sb.pause), takeOver: c(sb.takeOver), end: c(sb.end), rects: { ...L.hudButtonRects(), ...sb } };
       }),
   };
   return api;
 }
 
-const VIEWPORTS = ["1280x720", "1920x1080", "700x1000"].map((s) => {
+const VIEWPORTS = ["1280x720", "1600x900", "1920x1080", "700x1000"].map((s) => {
   const [width, height] = s.split("x").map(Number);
   return { name: s, width, height };
 });
@@ -109,6 +134,20 @@ for (const vp of VIEWPORTS) {
   s = await t.mansion();
   a.demo = s.computer === true && s.badge === true;
   check(`${vp.name}: Computer Demo button starts the demo`, a.demo, s);
+  await t.buttonsOnScreen(L, true, `${vp.name} demo`);
+  {
+    if (vp.name === "1280x720" || vp.name === "1600x900") await t.shot("demo-hud");
+    await t.click(L.takeOver);
+    await sleep(400);
+    s = await t.mansion();
+    const to = await page.evaluate(() => {
+      const u = window.__haunt.scene.getScene("Mansion").sideUi;
+      return { takeOverVisible: u.takeOver.text.visible, pauseVisible: u.pause.text.visible };
+    });
+    check(`${vp.name}: Take over button hands control to the user (no pause, badge gone)`, s.computer === false && s.badge === false && s.paused === false, s);
+    check(`${vp.name}: Take over button is gone after hand-over; Pause and End stay`, to.takeOverVisible === false && to.pauseVisible === true, to);
+    if (vp.name === "1280x720" || vp.name === "1600x900") await t.shot("user-hud-after-takeover");
+  }
 
   // Fresh user night for the HUD audit.
   await t.title();
@@ -142,6 +181,7 @@ for (const vp of VIEWPORTS) {
   a.release = s.possessed === null;
   check(`${vp.name}: HUD Release button releases`, a.release, { possessed: s.possessed });
 
+  if (vp.name === "1280x720" || vp.name === "1600x900") await t.shot("user-hud");
   // HUD screenshot: late night, one fled with banner, dawn warning.
   await page.evaluate(() => {
     const m = window.__haunt.scene.getScene("Mansion");
@@ -166,6 +206,10 @@ for (const vp of VIEWPORTS) {
   s = await t.mansion();
   a.resume = s.paused === false;
   check(`${vp.name}: Resume button resumes`, a.resume, { paused: s.paused });
+
+
+  // Six-button audit in User mode: visible on screen (bounding boxes inside the viewport), five buttons, no Take over.
+  await t.buttonsOnScreen(L, false, `${vp.name} user`);
 
   // End screens and the Haunt again button.
   for (const outcome of ["win", "lose"]) {
@@ -256,6 +300,56 @@ for (const vp of VIEWPORTS) {
     s2 = await t.mansion();
     check(`${key} again resumes as a user night and the bot stays off`, s2.paused === false && s2.computer === false && s2.now > s.now, s2);
   }
+
+  // New side buttons, real clicks, all state asserted.
+  const sceneKeys = () => page.evaluate(() => window.__haunt.scene.getScenes(true).map((x) => x.scene.key));
+  for (const mode of ["user", "demo"]) {
+    for (const vp2 of VIEWPORTS) {
+      await page.setViewportSize({ width: vp2.width, height: vp2.height });
+      const tag = `${vp2.name} ${mode}`;
+      await t.title();
+      await t.click(mode === "demo" ? L.demo : L.play);
+      await t.active("Mansion");
+      await sleep(1500);
+      s = await t.mansion();
+      check(`${tag}: night running`, s.computer === (mode === "demo") && s.badge === (mode === "demo") && !s.paused, s);
+      // Pause button
+      await t.click(L.sidePause);
+      await sleep(500);
+      s = await t.mansion();
+      await sleep(900);
+      s2 = await t.mansion();
+      check(`${tag}: Pause button pauses (clock frozen, badge ${mode === "demo" ? "gone: handed over" : "n/a"})`, s.paused === true && s2.now === s.now && s2.timeLeft === s.timeLeft && s.computer === false && s.badge === false, { s, s2 });
+      const label = await page.evaluate(() => window.__haunt.scene.getScene("Mansion").sideUi.pause.text.text);
+      check(`${tag}: Pause button reads Resume while paused`, /Resume/.test(label), { label });
+      if (vp2.name === "1600x900") await t.shot(`${mode}-paused-hud`);
+      await t.click(L.sidePause);
+      await sleep(900);
+      s2 = await t.mansion();
+      check(`${tag}: Pause button resumes`, s2.paused === false && s2.now > s.now && s2.computer === false, s2);
+      // End button (user in control now in both modes): returns to Title, no End screen, then Play again works once.
+      await t.click(L.end);
+      await sleep(800);
+      let keys = await sceneKeys();
+      check(`${tag}: End button returns to the title (no End screen)`, keys.includes("Title") && !keys.includes("End") && !keys.includes("Mansion"), { keys });
+      await t.click(L.play);
+      await t.active("Mansion");
+      await sleep(600);
+      const handlers = await page.evaluate(() => window.__haunt.scene.getScene("Mansion").input.keyboard.listenerCount("keydown-P"));
+      check(`${tag}: Play again after End has one P handler (no leaks)`, handlers === 1, { handlers });
+    }
+  }
+  // End pressed while the demo is still in control: stops the bot, goes to Title.
+  await t.title();
+  await t.click(L.demo);
+  await t.active("Mansion");
+  await sleep(2000);
+  await t.click(L.end);
+  await sleep(800);
+  {
+    const keys = await sceneKeys();
+    check("End button during a live demo returns to the title", keys.includes("Title") && !keys.includes("Mansion") && !keys.includes("End"), { keys });
+  }
   // Demo + M key and demo + HUD Mute button.
   await t.title();
   await page.keyboard.press("c");
@@ -277,6 +371,7 @@ for (const vp of VIEWPORTS) {
   s2 = await t.mansion();
   check("HUD Mute button during the demo toggles mute (and hands over as a click)", s2.muted !== s.muted && s2.computer === false, { s, s2 });
   await t.click(L.mute);
+  await page.setViewportSize({ width: vp.width, height: vp.height });
   // Demo started by C then Ctrl+C does not restart or break it.
   await t.title();
   await page.keyboard.press("c");

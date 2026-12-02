@@ -33,7 +33,7 @@ describe("layout helpers", () => {
     const bad = [
       { name: "a", rect: { x: 0, y: 0, w: 50, h: 20 }, label: "Too long a label", fontPx: 12 },
       { name: "b", rect: { x: 40, y: 0, w: 50, h: 20 } },
-      { name: "c", rect: { x: 990, y: 0, w: 50, h: 20 } },
+      { name: "c", rect: { x: CANVAS.width - 10, y: 0, w: 50, h: 20 } },
     ];
     const p = layoutProblems(bad, CANVAS_RECT);
     expect(p).toContain("a label does not fit");

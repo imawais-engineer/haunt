@@ -1,8 +1,9 @@
 // Phaser-free layout checks: buttons stay on the canvas, do not overlap, and their labels fit.
-import { CANVAS, END, HUD, HUD_HEIGHT, LAYOUT, PAUSE, SCREEN, TEXT, TITLE_BUTTONS, FONT } from "./presentation";
+import { CANVAS, END, HUD, HUD_HEIGHT, LAYOUT, PAUSE, SIDE_PANEL, SCREEN, TEXT, TITLE_BUTTONS, FONT } from "./presentation";
 import { MANSION } from "../core/balance";
 import { titleButtonRects } from "./title";
 import type { Rect } from "./labels";
+import { SIDE_PANEL_RECT, sideButtonRects } from "./sideControls";
 
 export interface LayoutItem {
   readonly name: string;
@@ -99,6 +100,27 @@ export function hudLayouts(): LayoutItem[][] {
     { name: "fled", rect: fledRect(), label: "Fled: 3 / 3", fontPx: pxOf(HUD.fledFontPx) },
   ]);
 }
+
+/** Every button at once (demo mode), plus the clock and Fled counter, on the whole canvas: no overlap, nothing clipped. */
+export function allButtonsLayout(): LayoutItem[] {
+  const h = hudButtonRects();
+  const s = sideButtonRects();
+  const fontPx = pxOf(HUD.buttonFontPx);
+  const sideFont = pxOf(SIDE_PANEL.fontPx);
+  const hud = [
+    { name: "mute", rect: h.mute, label: "Unmute (M)", fontPx },
+    { name: "scare", rect: h.scare, label: HUD_LABELS.scare[0]!, fontPx },
+    { name: "release", rect: h.release, label: HUD_LABELS.release[0]!, fontPx },
+  ];
+  const side = [
+    { name: "pause", rect: s.pause, label: SIDE_PANEL.resumeLabel, fontPx: sideFont },
+    { name: "takeOver", rect: s.takeOver, label: SIDE_PANEL.takeOverLabel, fontPx: sideFont },
+    { name: "end", rect: s.end, label: SIDE_PANEL.endLabel, fontPx: sideFont },
+  ];
+  return [...hud, ...side, { name: "clock", rect: clockRect(), label: "Dawn 5:00", fontPx: pxOf(HUD.clockFontPx) }, { name: "fled", rect: fledRect(), label: "Fled: 3 / 3", fontPx: pxOf(HUD.fledFontPx) }];
+}
+
+export const SIDE_BOUNDS: Rect = SIDE_PANEL_RECT;
 
 export const HUD_BOUNDS: Rect = { x: 0, y: MANSION.height, w: CANVAS.width, h: HUD_HEIGHT };
 
