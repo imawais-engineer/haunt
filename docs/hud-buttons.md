@@ -11,7 +11,7 @@ UI only. `src/core/` and `balance.ts` are untouched.
 - Demo mode: **6** buttons (Mute, Scare, Release, Pause, Take over, End).
 - `visibleButtons(demoActive)` in `src/game/sideControls.ts` encodes this and is unit tested.
 
-**(c) End** (`End night`) quits to the Title scene. It stops the bot, silences the hum, resets pause state and records no win or lose. It does not show the End screen. The scene's shutdown handlers remove the keyboard, canvas and pointer listeners. After Play again there is exactly one `keydown-P` handler (checked in the browser). There is no confirm step. End sits at the bottom of the side column, away from Release in the HUD strip, and has a red-tinted style.
+**(c) End** (`End night`) quits to the Title scene. It stops the bot, silences the hum, resets pause state and records no win or lose. It does not show the End screen. The scene's shutdown handlers remove the keyboard, canvas and pointer listeners. After Play again there is exactly one `keydown-P` handler (checked in the browser). There is no confirm step, so a mis-click quits the night. End (x 972-1080, y 584-620) is not far from Release (x 980-1080, y 674-706): the two are in the same right-hand column, with a 54 logical px vertical gap (674 - 620). The mitigation for now is that gap plus End's red-tinted style. Whether End needs a confirm step is left to the human playtest.
 
 ## Layout
 
