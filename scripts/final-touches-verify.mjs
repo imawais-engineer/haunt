@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const outDir = join(root, "docs", "final-touches");
+// Output directory: VERIFY_OUT_DIR (absolute, or relative to the repo root) or docs/final-touches.
+const outDir = process.env.VERIFY_OUT_DIR ? join(root, process.env.VERIFY_OUT_DIR) : join(root, "docs", "final-touches");
 mkdirSync(outDir, { recursive: true });
 const port = 5197;
 const url = `http://localhost:${port}/`;
@@ -86,7 +87,11 @@ async function open(vp) {
       const minH = Math.round(Math.min(...boxes.map((q) => q.h)));
       check(`${tag}: ${names.length} buttons (${names.join(", ")}) fully on screen, no overlap`, inside && !overlap, { viewport: `${info.vw}x${info.vh}`, minButtonHeightPx: minH, scale: +info.scale.toFixed(2) });
     },
-    shot: (name) => page.screenshot({ path: join(outDir, `${vp.name}-${name}.png`) }),
+    // The file prefix is the viewport the page is at right now (it can be resized after open()), not the one open() was called with.
+    shot: (name) => {
+      const v = page.viewportSize();
+      return page.screenshot({ path: join(outDir, `${v.width}x${v.height}-${name}.png`) });
+    },
     layout: () =>
       page.evaluate(async () => {
         const L = await import("/src/game/layout.ts");
@@ -322,7 +327,7 @@ for (const vp of VIEWPORTS) {
       check(`${tag}: Pause button pauses (clock frozen, badge ${mode === "demo" ? "gone: handed over" : "n/a"})`, s.paused === true && s2.now === s.now && s2.timeLeft === s.timeLeft && s.computer === false && s.badge === false, { s, s2 });
       const label = await page.evaluate(() => window.__haunt.scene.getScene("Mansion").sideUi.pause.text.text);
       check(`${tag}: Pause button reads Resume while paused`, /Resume/.test(label), { label });
-      if (vp2.name === "1600x900") await t.shot(`${mode}-paused-hud`);
+      if (vp2.name === "1280x720" || vp2.name === "1600x900") await t.shot(`${mode}-paused-hud`);
       await t.click(L.sidePause);
       await sleep(900);
       s2 = await t.mansion();

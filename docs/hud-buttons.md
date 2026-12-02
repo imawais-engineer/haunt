@@ -25,5 +25,5 @@ The wider canvas scales slightly smaller under Scale.FIT. At 700x1000 buttons ar
 - `npm run build`: clean.
 - `scripts/final-touches-verify.mjs` now covers 1280x720, 1600x900, 1920x1080 and 700x1000. In both modes it checks on-screen bounding boxes (inside the viewport, no overlap), and with real mouse clicks checks Take over, Pause, Resume and End. It also covers End during a live demo, and no page or console errors. All checks pass.
 - Playtest scripts (`playtest.mjs`, `playtest-computer.mjs`) were updated for the 1092-wide canvas.
-- Screenshots: `docs/hud-buttons/{1280x720,1600x900}-{user,demo}.png`, plus `700x1000-user.png`. Check results are in `verify-summary.json`.
+- Screenshots: `docs/hud-buttons/{1280x720,1600x900}-{user,demo}.png`, `{1280x720,1600x900}-{user,demo}-paused-hud.png` (paused, Resume (P)), plus `700x1000-user.png`. Check results are in `verify-summary.json`.
 - Playtests rerun on the dev server: `playtest.mjs win` (win then second night), `playtest.mjs lose` (lose then second night) and `playtest-computer.mjs` (demo wins, badge kept to the end, no errors) all pass. Tracked playtest evidence was restored afterwards.
