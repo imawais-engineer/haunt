@@ -1,0 +1,114 @@
+{
+ "mode": "win",
+ "url": "https://imawais-engineer.github.io/haunt/",
+ "events": [
+  {
+   "wall": 1,
+   "msg": "page loaded",
+   "status": 200
+  },
+  {
+   "wall": 0,
+   "msg": "title rendered",
+   "canvas": {
+    "x": 49,
+    "y": 0,
+    "w": 1180.53125,
+    "h": 800
+   },
+   "gameCanvas": {
+    "width": 1092,
+    "height": 740
+   },
+   "nightSeconds": 300,
+   "objects": 4
+  },
+  {
+   "wall": 4,
+   "msg": "clicked title",
+   "diff": 37.6
+  },
+  {
+   "wall": 157,
+   "msg": "mid-night screenshot"
+  },
+  {
+   "wall": 305,
+   "msg": "end screen",
+   "detected": true,
+   "endSeenAtSeconds": 299,
+   "earlyEnd": false,
+   "diffFromNightStart": 42
+  },
+  {
+   "wall": 311,
+   "msg": "restart attempted",
+   "diffFromEnd": 41.5,
+   "hudDiffFromNight": 0
+  }
+ ],
+ "signatures": [
+  {
+   "at": 32,
+   "hudDiff": 0
+  },
+  {
+   "at": 64,
+   "hudDiff": 0
+  },
+  {
+   "at": 95,
+   "hudDiff": 0
+  },
+  {
+   "at": 126,
+   "hudDiff": 0
+  },
+  {
+   "at": 158,
+   "hudDiff": 0
+  },
+  {
+   "at": 189,
+   "hudDiff": 0
+  },
+  {
+   "at": 221,
+   "hudDiff": 0
+  },
+  {
+   "at": 252,
+   "hudDiff": 0
+  },
+  {
+   "at": 283,
+   "hudDiff": 0
+  }
+ ],
+ "errors": [],
+ "warnings": [
+  "[.WebGL-0x12ec003b8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x12ec003b8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x12ec003b8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "[.WebGL-0x12ec003b8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "failedRequests": [],
+ "badResponses": [],
+ "screenshots": [
+  "win-1-title.png",
+  "win-2-mid-night.png",
+  "win-4-end.png",
+  "win-5-restart.png"
+ ],
+ "browser": "159.0.8154.6",
+ "result": {
+  "titleRendered": true,
+  "startChangedScreen": true,
+  "endScreenDetected": true,
+  "endSeenAtSeconds": 299,
+  "restartChangedScreen": true,
+  "restartHudBack": true,
+  "wallSeconds": 311,
+  "clean": true
+ }
+}
